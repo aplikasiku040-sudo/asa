@@ -546,7 +546,12 @@
       const l = document.createElement("div");
       l.setAttribute("role", "status");
       l.style.cssText = "position:fixed;inset:0;z-index:9997;display:flex;align-items:center;justify-content:center;background:rgba(15,23,42,.65)";
-      l.innerHTML = `<div style="background:#fff;border-radius:24px;padding:28px 40px;text-align:center"><i class="fa-solid fa-spinner fa-spin" style="font-size:32px;color:#4f46e5"></i><p style="font-weight:700;margin-top:14px">Memverifikasi akun...</p><p style="font-size:13px;color:#64748b">Mohon tunggu sebentar</p></div>`;
+      l.innerHTML = `<div style="background:#fff;border-radius:24px;padding:28px 40px;text-align:center">
+        <div style="position:relative;width:88px;height:88px;margin:0 auto">
+          <div class="animate-spin" style="position:absolute;inset:0;border-radius:50%;border:5px solid #e0e7ff;border-top-color:#4f46e5;border-right-color:#f59e0b"></div>
+          <i class="fa-solid fa-graduation-cap" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:30px;color:#1e1b4b"></i>
+        </div>
+        <p style="font-weight:700;margin-top:16px">Memverifikasi akun...</p></div>`;
       document.body.appendChild(l);
       return l;
     }
@@ -600,8 +605,8 @@
           simpanSesi(await api({ action: "login", ...v }));
           l.remove();
           aturAkses();
-          await syncFromSpreadsheet();
-          if (sesi) showToast(`Login berhasil. Selamat datang, ${sesi.username}!`);
+          showToast(`Berhasil login sebagai ${sesi.role === "admin" ? "Admin" : "Guru"} (${sesi.username})`);
+          syncFromSpreadsheet(true); // data dimuat di belakang layar
         } finally {
           tunggu.remove();
         }
@@ -706,7 +711,7 @@
     }
 
     // Sinkronisasi GET dari Google Apps Script
-    async function syncFromSpreadsheet() {
+    async function syncFromSpreadsheet(diam) {
       if (!GAS_URL) return showToast("URL Web App belum tersedia.", "error");
       const icon = document.getElementById("sync-icon");
       icon.classList.add("fa-spin");
@@ -727,7 +732,7 @@
           localStorage.setItem("bimbel_asa_siswa", JSON.stringify(siswaList));
           localStorage.setItem("bimbel_asa_absensi", JSON.stringify(absensiList));
           renderAll();
-          showToast("Data berhasil disinkronkan dari Spreadsheet!");
+          if (diam !== true) showToast("Data berhasil disinkronkan dari Spreadsheet!");
         }
       } catch (e) {
         showToast(sesi ? "Gagal sinkronisasi. Periksa koneksi internet." : e.message, "error");
