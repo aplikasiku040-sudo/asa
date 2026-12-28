@@ -405,8 +405,8 @@
   <!-- SCRIPT APLIKASI -->
   <script>
     // State Data
-    const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbw-EVWCXMTMsYLathbQtmvAE285QRa0mGaOCLOOYsr2xqpizjItxaeHhpl9QUC_WFeD/exec";
-    let GAS_URL = localStorage.getItem("bimbel_asa_gas_url") || DEFAULT_GAS_URL;
+    const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbzlglVyuFitF7dqJerd8G512TIeB1t79SodOZVkGNpxMFPzEjhSBoT6hxj9K9qpv6H4nQ/exec";
+    let GAS_URL = localStorage.getItem("bimbel_asa_gas_url_v2") || DEFAULT_GAS_URL;
     let siswaList = JSON.parse(localStorage.getItem("bimbel_asa_siswa")) || [
       {
         ID_Siswa: "ASA-1001",
@@ -507,7 +507,7 @@
     // Simpan URL GAS
     function saveGasUrl() {
       GAS_URL = document.getElementById("setting-gas-url").value.trim();
-      localStorage.setItem("bimbel_asa_gas_url", GAS_URL);
+      localStorage.setItem("bimbel_asa_gas_url_v2", GAS_URL);
       updateConnectionBadge();
       showToast("URL Spreadsheet disimpan!");
       if (GAS_URL) syncFromSpreadsheet();
