@@ -608,10 +608,12 @@
     const tglIndo = v => v ? String(v).slice(0, 10).split("-").reverse().join("-") : "";
 
     async function kirim(body) {
-      if (versiBackend !== "4") throw new Error("Apps Script belum versi 4. Deploy versi baru, lalu muat ulang.");
+      if (!versiBackend) await syncFromSpreadsheet();
+      if (!(Number(versiBackend) >= 4)) throw new Error("Apps Script belum versi 4. Deploy versi baru, lalu muat ulang.");
       const data = await (await fetch(GAS_URL, { method: "POST", body: JSON.stringify(body) })).json();
       if (data.status !== "success") throw new Error(data.message || "Gagal");
       // Tampilkan hasil langsung, sinkronisasi menyusul di belakang
+      siswaList = siswaList.filter(x => !x._sementara);
       if (body.action === "deleteSiswa") {
         siswaList = siswaList.filter(x => x.ID_Siswa !== body.idSiswa);
       } else {
@@ -630,27 +632,64 @@
       syncFromSpreadsheet();
     }
 
+    let sedangSimpan = false;
+    const kunci = (nama, lahir, wa) => [String(nama).trim().toLowerCase(), String(lahir || "").slice(0, 10), String(wa)].join("|");
+    const sudahAda = b => siswaList.some(x => !x._sementara && x.ID_Siswa !== b.idSiswa && kunci(x.Nama, x.Tgl_Lahir, x.No_WA) === kunci(b.nama, b.tglLahir, b.noWa));
+    const bukaModal = () => el("modal-siswa").classList.remove("hidden");
+    const tutupModal = () => el("modal-siswa").classList.add("hidden");
+    window.addEventListener("beforeunload", e => { if (sedangSimpan) e.preventDefault(); });
+
+    function idBaru() {
+      let id;
+      do { id = "ASA-" + Math.floor(1000 + Math.random() * 9000); } while (siswaList.some(x => x.ID_Siswa === id));
+      return id;
+    }
+
     el("form-siswa").addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (sedangSimpan) return;
+      sedangSimpan = true;
       const btn = el("btn-simpan-siswa");
-      btn.disabled = true; btn.textContent = "Menyimpan...";
+      btn.disabled = true;
+      let body;
       try {
         const file = el("input-foto").files[0];
-        await kirim({
-          action: editId ? "updateSiswa" : "addSiswa", idSiswa: editId,
+        body = {
+          action: editId ? "updateSiswa" : "addSiswa", idSiswa: editId || idBaru(),
           nama: el("input-nama").value.trim(), kelas: el("input-kelas").value,
           tempatLahir: el("input-tempat").value.trim(), tglLahir: el("input-lahir").value,
           namaOrtu: el("input-ortu").value.trim(), noWa: el("input-wa").value.replace(/\D/g, "").replace(/^0/, "62").replace(/^8/, "628"),
           alamat: el("input-alamat").value.trim(), tglDaftar: el("input-daftar").value,
           tglSpp: Number(el("input-daftar").value.slice(8, 10)),
           fotoBase64: file ? await kecilkanFoto(file) : "", fotoType: file ? "image/jpeg" : ""
-        });
-        showToast("Data siswa tersimpan!");
+        };
+        if (body.action === "addSiswa" && sudahAda(body)) throw new Error("Siswa ini sudah terdaftar.");
+
+        // Tutup pop-up sekarang, penyimpanan berjalan di belakang
+        tutupModal();
+        if (body.action === "addSiswa") {
+          siswaList.push({ _sementara: true, ID_Siswa: body.idSiswa, Nama: body.nama, Kelas: body.kelas + " (menyimpan...)", No_WA: body.noWa, Status_SPP: "Belum Lunas" });
+          renderAll();
+        }
+        showToast("Menyimpan data...");
+        await kirim(body);
         batalEdit();
+        showToast("Data siswa tersimpan!");
       } catch (err) {
-        showToast(err.message, "error");
+        siswaList = siswaList.filter(x => !x._sementara);
+        // Jawaban server bisa gagal padahal data sudah masuk
+        if (body && body.action === "addSiswa") await syncFromSpreadsheet();
+        renderAll();
+        if (body && body.action === "addSiswa" && siswaList.some(x => x.ID_Siswa === body.idSiswa)) {
+          batalEdit();
+          showToast("Data siswa tersimpan!");
+        } else {
+          bukaModal();
+          showToast(err.message, "error");
+        }
       } finally {
-        btn.disabled = false; btn.textContent = "Simpan";
+        sedangSimpan = false;
+        btn.disabled = false;
       }
     });
 
@@ -679,6 +718,7 @@
     }
 
     function tambahSiswa() {
+      if (sedangSimpan) return showToast("Tunggu, data sebelumnya masih disimpan.", "error");
       batalEdit();
       el("modal-siswa").classList.remove("hidden");
       el("input-nama").focus();
@@ -695,6 +735,7 @@
     }
 
     function editSiswa(id) {
+      if (sedangSimpan) return showToast("Tunggu, data sebelumnya masih disimpan.", "error");
       const s = siswaList.find(x => x.ID_Siswa === id);
       batalEdit();
       editId = id;
@@ -706,6 +747,7 @@
     }
 
     async function hapusSiswa(id) {
+      if (sedangSimpan) return showToast("Tunggu, data sebelumnya masih disimpan.", "error");
       const s = siswaList.find(x => x.ID_Siswa === id);
       if (!confirm(`Hapus data ${s.Nama}? Riwayat absensi tetap disimpan.`)) return;
       try {
