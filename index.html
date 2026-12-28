@@ -270,7 +270,7 @@
                     <th class="px-5 py-3.5">Waktu</th>
                     <th class="px-5 py-3.5">ID</th>
                     <th class="px-5 py-3.5">Nama Siswa</th>
-                    <th class="px-5 py-3.5">Kelas</th>
+                    <th class="px-5 py-3.5">Program</th>
                     <th class="px-5 py-3.5">Status</th>
                   </tr>
                 </thead>
@@ -584,7 +584,9 @@
 
       // Tabel Absensi
       const absenBody = document.getElementById("table-absensi-body");
-      absenBody.innerHTML = [...absensiList].reverse().map(a => {
+      absenBody.innerHTML = [...absensiList].reverse().map(data => {
+        const s = siswaList.find(x => x.ID_Siswa === data.ID_Siswa);
+        const a = s ? { ...data, Nama: s.Nama, Kelas: s.Kelas } : data;
         // Rapikan format waktu jika dari Google Sheets berupa ISO string (1899-12-30T...)
         let waktuTampil = String(a.Waktu || "");
         if (waktuTampil.includes("T")) {
@@ -896,65 +898,47 @@
     }
 
     // Proses Catat Absen (hanya satu proses berjalan pada satu waktu)
-    let sedangAbsen = false;
+    // Absen yang masih dikirim; mencegah siswa yang sama terkirim dua kali
+    const antreanAbsen = new Set();
+    window.addEventListener("beforeunload", e => { if (antreanAbsen.size) e.preventDefault(); });
+
     async function prosesAbsen(idSiswa) {
-      if (sedangAbsen) return;
       const siswa = siswaList.find(s => String(s.ID_Siswa).trim() === String(idSiswa).trim());
       if (!siswa) return showNotifAbsen("gagal", "QR tidak dikenali", "Data siswa tidak ditemukan.");
 
       const tanggal = tanggalHariIni();
       const waktu = new Date().toTimeString().split(" ")[0];
-      const catat = () => {
-        absensiList.push({ Tanggal: tanggal, Waktu: waktu, ID_Siswa: siswa.ID_Siswa, Nama: siswa.Nama, Kelas: siswa.Kelas, Status: "Hadir" });
+      const kunciAbsen = `${siswa.ID_Siswa}|${tanggal}`;
+      const sama = a => String(a.ID_Siswa).trim() === String(siswa.ID_Siswa).trim() && String(a.Tanggal).split("T")[0] === tanggal;
+      const pesanDobel = `${siswa.Nama} sudah absen hari ini. Tidak bisa scan ulang sampai besok.`;
+      if (antreanAbsen.has(kunciAbsen) || absensiList.some(sama)) return showNotifAbsen("dobel", "Sudah Absen", pesanDobel);
+
+      // Tampilkan hasil langsung, kirim ke spreadsheet di belakang
+      antreanAbsen.add(kunciAbsen);
+      const catatan = { Tanggal: tanggal, Waktu: waktu, ID_Siswa: siswa.ID_Siswa, Nama: siswa.Nama, Kelas: siswa.Kelas, Status: "Hadir" };
+      const simpanLokal = () => {
         localStorage.setItem("bimbel_asa_absensi", JSON.stringify(absensiList));
         renderAll();
       };
-      const pesanDobel = `${siswa.Nama} sudah absen hari ini. Tidak bisa scan ulang sampai besok.`;
+      absensiList.push(catatan);
+      simpanLokal();
+      showNotifAbsen("sukses", "Absen Diterima", `${siswa.Nama} hadir pukul ${waktu}`);
 
-      // Cegah absen dobel dalam 1 hari
-      const sudahAbsen = absensiList.some(a =>
-        String(a.ID_Siswa).trim() === String(siswa.ID_Siswa).trim() &&
-        String(a.Tanggal).split("T")[0] === tanggal
-      );
-      if (sudahAbsen) return showNotifAbsen("dobel", "Sudah Absen", pesanDobel);
-
-      sedangAbsen = true;
-      showNotifAbsen("proses", "Menyimpan...", `Mohon tunggu, ${siswa.Nama}`);
       try {
-        if (GAS_URL) {
-          // Cek data terbaru di spreadsheet sebelum menyimpan
-          const cek = await (await fetch(GAS_URL + "?action=getAll&t=" + Date.now())).json();
-          if (cek.status !== "success") {
-            return showNotifAbsen("gagal", "Gagal Memeriksa Data", cek.message || "Coba scan lagi.");
-          }
-          absensiList = rapikanAbsensi(cek.absensi);
-          const adaDiSheet = absensiList.some(a =>
-            String(a.ID_Siswa).trim() === String(siswa.ID_Siswa).trim() && a.Tanggal === tanggal
-          );
-          if (adaDiSheet) {
-            renderAll();
-            return showNotifAbsen("dobel", "Sudah Absen", pesanDobel);
-          }
-
-          const res = await fetch(GAS_URL, {
-            method: "POST",
-            body: JSON.stringify({ action: "catatAbsen", idSiswa: siswa.ID_Siswa, nama: siswa.Nama, kelas: siswa.Kelas, status: "Hadir" })
-          });
-          const data = await res.json();
-          if (data.status === "duplicate") {
-            catat();
-            return showNotifAbsen("dobel", "Sudah Absen", pesanDobel);
-          }
-          if (data.status !== "success") {
-            return showNotifAbsen("gagal", "Gagal Menyimpan", data.message || "Coba scan lagi.");
-          }
-        }
-        catat();
-        showNotifAbsen("sukses", "Absen Tersimpan", `${siswa.Nama} hadir pukul ${waktu}`);
+        const res = await fetch(GAS_URL, {
+          method: "POST",
+          body: JSON.stringify({ action: "catatAbsen", idSiswa: siswa.ID_Siswa, nama: siswa.Nama, kelas: siswa.Kelas, status: "Hadir" })
+        });
+        const data = await res.json();
+        if (data.status === "duplicate") return showNotifAbsen("dobel", "Sudah Absen", pesanDobel);
+        if (data.status !== "success") throw new Error(data.message);
+        showToast(`Absen ${siswa.Nama} tersimpan di spreadsheet.`);
       } catch (err) {
-        showNotifAbsen("gagal", "Gagal Terhubung", "Periksa internet, lalu coba lagi.");
+        absensiList = absensiList.filter(a => a !== catatan);
+        simpanLokal();
+        showNotifAbsen("gagal", "Gagal Menyimpan", `Absen ${siswa.Nama} belum tersimpan. Periksa internet, lalu scan ulang.`);
       } finally {
-        sedangAbsen = false;
+        antreanAbsen.delete(kunciAbsen);
       }
     }
 
