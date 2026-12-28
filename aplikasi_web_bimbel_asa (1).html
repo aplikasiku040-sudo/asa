@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bimbel ASA - Sistem Manajemen Kegiatan</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <!-- QR Code Generator -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- HTML5 QR Code Scanner (Untuk Scan Absen lewat Kamera) -->
+  <script src="https://unpkg.com/html5-qrcode"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+    }
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    /* Print styling khusus untuk Piagam Penghargaan */
+    @media print {
+      body * { visibility: hidden; }
+      #print-certificate-area, #print-certificate-area * { visibility: visible; }
+      #print-certificate-area {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        display: flex !important;
+        align-items: center;
+        justify-content: center;
+        background: white;
+        z-index: 9999;
+      }
+      @page { size: landscape; margin: 0; }
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased overflow-x-hidden">
+
+  <!-- Toast / Message Box Pengganti Alert -->
+  <div id="toast" class="fixed top-5 right-5 z-[100] hidden transform transition-all duration-300 translate-y-[-20px] opacity-0">
+    <div id="toast-inner" class="flex items-center gap-3 px-5 py-3.5 rounded-2xl shadow-xl border text-sm font-medium bg-white border-slate-100 text-slate-800">
+      <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-500 text-lg"></i>
+      <span id="toast-msg">Notifikasi</span>
+    </div>
+  </div>
+
+  <!-- Layout Utama -->
+  <div class="flex min-h-screen">
+
+    <!-- SIDEBAR (Desktop / PC) -->
+    <aside class="hidden md:flex flex-col w-64 bg-indigo-950 text-white fixed inset-y-0 left-0 z-30 shadow-2xl">
+      <div class="p-6 flex items-center gap-3 border-b border-indigo-800/60">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center shadow-lg">
+          <i class="fa-solid fa-graduation-cap text-indigo-950 text-xl"></i>
+        </div>
+        <div>
+          <h1 class="font-bold text-lg leading-tight tracking-tight">Bimbel ASA</h1>
+          <p class="text-xs text-indigo-300">Manajemen Kegiatan</p>
+        </div>
+      </div>
+
+      <nav class="flex-1 p-4 space-y-1.5 overflow-y-auto">
+        <button onclick="switchTab('dashboard')" class="nav-btn-desktop w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all bg-indigo-800 text-white" data-tab="dashboard">
+          <i class="fa-solid fa-chart-pie w-5 text-center"></i> Dashboard
+        </button>
+        <button onclick="switchTab('siswa')" class="nav-btn-desktop w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-indigo-200 hover:bg-indigo-900 hover:text-white" data-tab="siswa">
+          <i class="fa-solid fa-users w-5 text-center"></i> Data Siswa & QR
+        </button>
+        <button onclick="switchTab('scan')" class="nav-btn-desktop w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-indigo-200 hover:bg-indigo-900 hover:text-white" data-tab="scan">
+          <i class="fa-solid fa-qrcode w-5 text-center"></i> Scan Absen
+        </button>
+        <button onclick="switchTab('absensi')" class="nav-btn-desktop w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-indigo-200 hover:bg-indigo-900 hover:text-white" data-tab="absensi">
+          <i class="fa-solid fa-clipboard-list w-5 text-center"></i> Rekap Absensi
+        </button>
+        <button onclick="switchTab('spp')" class="nav-btn-desktop w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-indigo-200 hover:bg-indigo-900 hover:text-white" data-tab="spp">
+          <i class="fa-brands fa-whatsapp w-5 text-center text-emerald-400"></i> SPP & Pengingat WA
+        </button>
+        <button onclick="switchTab('piagam')" class="nav-btn-desktop w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-indigo-200 hover:bg-indigo-900 hover:text-white" data-tab="piagam">
+          <i class="fa-solid fa-award w-5 text-center text-amber-400"></i> Cetak Piagam
+        </button>
+      </nav>
+
+      <div class="p-4 border-t border-indigo-800/60">
+        <button onclick="switchTab('settings')" class="nav-btn-desktop w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs font-medium text-indigo-300 hover:bg-indigo-900 hover:text-white transition-all" data-tab="settings">
+          <i class="fa-solid fa-gear w-5 text-center"></i> Pengaturan Koneksi
+        </button>
+      </div>
+    </aside>
+
+    <!-- KONTEN UTAMA -->
+    <main class="flex-1 md:ml-64 pb-24 md:pb-8 min-h-screen flex flex-col">
+      
+      <!-- Header Mobile & Desktop -->
+      <header class="sticky top-0 z-20 bg-white/80 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-8 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="md:hidden w-9 h-9 rounded-xl bg-indigo-950 flex items-center justify-center text-amber-400">
+            <i class="fa-solid fa-graduation-cap"></i>
+          </div>
+          <div>
+            <h2 id="page-title" class="text-lg sm:text-xl font-bold text-slate-900">Dashboard</h2>
+            <p class="text-xs text-slate-500 hidden sm:block">Sistem Pencatatan Kegiatan & Absensi Bimbel ASA</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+          <span id="connection-badge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-700 border border-amber-200">
+            <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span> Mode Demo
+          </span>
+          <button onclick="syncFromSpreadsheet()" title="Sinkronisasi Spreadsheet" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+            <i class="fa-solid fa-rotate" id="sync-icon"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- Container Halaman -->
+      <div class="p-4 sm:p-8 flex-1 max-w-7xl w-full mx-auto">
+
+        <!-- 1. DASHBOARD -->
+        <section id="tab-dashboard" class="tab-content space-y-6">
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/70 shadow-sm">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-semibold text-slate-500 uppercase">Total Siswa</span>
+                <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center"><i class="fa-solid fa-users"></i></div>
+              </div>
+              <p id="stat-total-siswa" class="text-3xl font-extrabold text-slate-900">0</p>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/70 shadow-sm">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-semibold text-slate-500 uppercase">Hadir Hari Ini</span>
+                <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="fa-solid fa-check-double"></i></div>
+              </div>
+              <p id="stat-hadir-today" class="text-3xl font-extrabold text-slate-900">0</p>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/70 shadow-sm">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-semibold text-slate-500 uppercase">SPP Belum Lunas</span>
+                <div class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center"><i class="fa-solid fa-clock"></i></div>
+              </div>
+              <p id="stat-spp-belum" class="text-3xl font-extrabold text-slate-900">0</p>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/70 shadow-sm">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-semibold text-slate-500 uppercase">Total Log Absen</span>
+                <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center"><i class="fa-solid fa-clipboard-check"></i></div>
+              </div>
+              <p id="stat-total-absen" class="text-3xl font-extrabold text-slate-900">0</p>
+            </div>
+          </div>
+
+          <div class="bg-gradient-to-r from-indigo-900 via-indigo-800 to-blue-900 rounded-3xl p-6 sm:p-8 text-white shadow-xl flex flex-col sm:flex-row items-center justify-between gap-6">
+            <div class="space-y-2 text-center sm:text-left">
+              <h3 class="text-xl sm:text-2xl font-bold">Selamat Datang di Panel Bimbel ASA</h3>
+              <p class="text-indigo-200 text-sm max-w-xl">Kelola data siswa lengkap dengan foto, kartu QR absensi otomatis, pengingat SPP WhatsApp satu klik, hingga cetak piagam kelulusan secara instan.</p>
+            </div>
+            <div class="flex flex-wrap gap-3 justify-center">
+              <button onclick="switchTab('siswa')" class="px-5 py-3 bg-amber-400 hover:bg-amber-300 text-indigo-950 font-bold rounded-xl text-sm shadow-lg transition">
+                <i class="fa-solid fa-user-plus mr-2"></i>Tambah Siswa
+              </button>
+              <button onclick="switchTab('scan')" class="px-5 py-3 bg-white/10 hover:bg-white/20 text-white font-semibold rounded-xl text-sm backdrop-blur-sm transition">
+                <i class="fa-solid fa-qrcode mr-2"></i>Mulai Scan
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. DATA SISWA & QR -->
+        <section id="tab-siswa" class="tab-content hidden space-y-6">
+          <!-- Form Input Siswa -->
+          <div class="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-sm">
+            <h3 class="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
+              <i class="fa-solid fa-user-plus text-indigo-600"></i> Tambah Siswa Baru
+            </h3>
+            <form id="form-siswa" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Nama Lengkap Siswa</label>
+                <input type="text" id="input-nama" required placeholder="Contoh: Budi Santoso" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Kelas / Program</label>
+                <input type="text" id="input-kelas" required placeholder="Contoh: 6 SD / Matematika" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1.5">No. WA Orang Tua (628...)</label>
+                <input type="tel" id="input-wa" required placeholder="Contoh: 6281234567890" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Tanggal Jatuh Tempo SPP (Tgl 1-31)</label>
+                <input type="number" id="input-tgl-spp" min="1" max="31" value="10" required class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Upload Foto Siswa</label>
+                <input type="file" id="input-foto" accept="image/*" class="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer">
+              </div>
+              <div class="flex items-end">
+                <button type="submit" id="btn-simpan-siswa" class="w-full py-2.5 px-5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-sm shadow-md transition flex items-center justify-center gap-2">
+                  <i class="fa-solid fa-floppy-disk"></i> Simpan & Buat QR
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Daftar Siswa & Kartu QR -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5" id="list-siswa-container">
+            <!-- Diisi otomatis oleh JS -->
+          </div>
+        </section>
+
+        <!-- 3. SCAN ABSEN (KAMERA QR) -->
+        <section id="tab-scan" class="tab-content hidden">
+          <div class="max-w-lg mx-auto bg-white p-6 rounded-3xl border border-slate-200/80 shadow-sm text-center space-y-5">
+            <div>
+              <h3 class="text-lg font-bold text-slate-900">Scan QR Code Absensi</h3>
+              <p class="text-xs text-slate-500">Arahkan kamera ke kartu QR siswa untuk mencatat kehadiran otomatis.</p>
+            </div>
+            
+            <div id="qr-reader" class="w-full rounded-2xl overflow-hidden border-2 border-dashed border-indigo-200 bg-slate-50 min-h-[260px] flex items-center justify-center">
+              <p class="text-xs text-slate-400">Klik tombol di bawah untuk mengaktifkan kamera</p>
+            </div>
+
+            <div class="flex gap-3 justify-center">
+              <button onclick="startQRScanner()" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-sm shadow-md transition">
+                <i class="fa-solid fa-camera mr-2"></i>Mulai Kamera
+              </button>
+              <button onclick="stopQRScanner()" class="px-5 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold rounded-xl text-sm transition">
+                <i class="fa-solid fa-stop mr-2"></i>Stop
+              </button>
+            </div>
+
+            <div class="border-t border-slate-100 pt-4 text-left">
+              <label class="block text-xs font-semibold text-slate-600 mb-2">Atau Input Absen Manual (Pilih Siswa):</label>
+              <div class="flex gap-2">
+                <select id="manual-absen-select" class="flex-1 px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none bg-white"></select>
+                <button onclick="absenManual()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-sm transition">Hadir</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. REKAP ABSENSI -->
+        <section id="tab-absensi" class="tab-content hidden space-y-4">
+          <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+              <h3 class="font-bold text-slate-900">Catatan Absensi Lengkap</h3>
+              <span class="text-xs font-medium text-slate-500">Terurut terbaru</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm">
+                <thead class="bg-slate-50 text-slate-600 text-xs uppercase font-semibold">
+                  <tr>
+                    <th class="px-5 py-3.5">Tanggal</th>
+                    <th class="px-5 py-3.5">Waktu</th>
+                    <th class="px-5 py-3.5">ID</th>
+                    <th class="px-5 py-3.5">Nama Siswa</th>
+                    <th class="px-5 py-3.5">Kelas</th>
+                    <th class="px-5 py-3.5">Status</th>
+                  </tr>
+                </thead>
+                <tbody id="table-absensi-body" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. SPP & WHATSAPP OTOMATIS -->
+        <section id="tab-spp" class="tab-content hidden space-y-4">
+          <div class="bg-emerald-50 border border-emerald-200/80 rounded-2xl p-4 flex items-start gap-3">
+            <i class="fa-brands fa-whatsapp text-2xl text-emerald-600 mt-0.5"></i>
+            <div class="text-xs text-emerald-900 leading-relaxed">
+              <strong>Pengingat SPP WhatsApp:</strong> Klik tombol <strong>"Kirim WA"</strong> pada siswa yang belum lunas atau mendekati tanggal jatuh tempo untuk langsung membuka pesan tagihan otomatis ke nomor orang tua.
+            </div>
+          </div>
+
+          <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm">
+                <thead class="bg-slate-50 text-slate-600 text-xs uppercase font-semibold">
+                  <tr>
+                    <th class="px-5 py-3.5">Siswa</th>
+                    <th class="px-5 py-3.5">Tgl Jatuh Tempo</th>
+                    <th class="px-5 py-3.5">No. WA Ortu</th>
+                    <th class="px-5 py-3.5">Status SPP</th>
+                    <th class="px-5 py-3.5 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="table-spp-body" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. CETAK PIAGAM OTOMATIS -->
+        <section id="tab-piagam" class="tab-content hidden space-y-6">
+          <div class="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-sm">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Pilih Siswa</label>
+                <select id="piagam-siswa-select" onchange="updatePiagamPreview()" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm bg-white outline-none"></select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Keterangan / Predikat</label>
+                <input type="text" id="piagam-predikat" oninput="updatePiagamPreview()" value="Telah menyelesaikan program bimbingan dengan sangat baik" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm outline-none">
+              </div>
+              <button onclick="window.print()" class="py-2.5 px-5 bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl text-sm shadow-md transition flex items-center justify-center gap-2">
+                <i class="fa-solid fa-print"></i> Cetak / Simpan PDF
+              </button>
+            </div>
+          </div>
+
+          <!-- Area Preview Piagam (Juga digunakan saat Print) -->
+          <div id="print-certificate-area" class="bg-white rounded-2xl shadow-lg p-2 border border-slate-200 overflow-x-auto">
+            <div class="min-w-[700px] aspect-[1.414/1] border-[12px] border-double border-indigo-950 p-10 flex flex-col items-center justify-between text-center relative bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-amber-50/40 via-white to-indigo-50/30">
+              <div class="space-y-2">
+                <div class="w-16 h-16 mx-auto rounded-2xl bg-indigo-950 text-amber-400 flex items-center justify-center text-3xl shadow-md">
+                  <i class="fa-solid fa-graduation-cap"></i>
+                </div>
+                <h2 class="text-sm font-bold tracking-[0.25em] text-indigo-800 uppercase">Bimbingan Belajar ASA</h2>
+                <h1 class="text-4xl font-extrabold text-indigo-950 tracking-tight font-serif">PIAGAM PENGHARGAAN</h1>
+              </div>
+
+              <div class="space-y-4 my-4">
+                <p class="text-sm text-slate-600">Dengan bangga diberikan kepada:</p>
+                <h3 id="cert-nama" class="text-4xl font-extrabold text-amber-600 border-b-2 border-indigo-900/20 pb-2 px-10 inline-block">Nama Siswa</h3>
+                <p id="cert-kelas" class="text-sm font-semibold text-indigo-900">Kelas / Program</p>
+                <p id="cert-predikat" class="text-sm text-slate-600 max-w-lg mx-auto leading-relaxed">Telah menyelesaikan program bimbingan dengan sangat baik</p>
+              </div>
+
+              <div class="w-full flex justify-between items-end px-8 text-xs text-slate-600">
+                <div class="text-left">
+                  <p>Tanggal Terbit:</p>
+                  <p id="cert-tanggal" class="font-bold text-slate-800"></p>
+                </div>
+                <div class="text-center">
+                  <p class="mb-12">Pimpinan Bimbel ASA</p>
+                  <p class="font-bold text-indigo-950 border-t border-slate-400 pt-1 px-6">Pengelola ASA</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 7. PENGATURAN KONEKSI SPREADSHEET -->
+        <section id="tab-settings" class="tab-content hidden max-w-xl">
+          <div class="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-sm space-y-4">
+            <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+              <i class="fa-solid fa-link text-indigo-600"></i> Koneksi Google Apps Script
+            </h3>
+            <p class="text-xs text-slate-500 leading-relaxed">
+              Masukkan URL Web App dari deployment file <code>Code.gs</code> Anda agar seluruh data tersimpan otomatis di Google Spreadsheet & Google Drive.
+            </p>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Web App URL</label>
+              <input type="url" id="setting-gas-url" placeholder="https://script.google.com/macros/s/..../exec" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-indigo-500">
+            </div>
+            <button onclick="saveGasUrl()" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-sm shadow-md transition">
+              Simpan URL & Sinkronkan
+            </button>
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+    <!-- NAVIGASI BAWAH (HP / Mobile) -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-40 flex items-center justify-around px-2 py-2 shadow-[0_-4px_20px_rgba(0,0,0,0.05)]">
+      <button onclick="switchTab('dashboard')" class="nav-btn-mobile flex flex-col items-center gap-1 p-2 rounded-xl text-indigo-700" data-tab="dashboard">
+        <i class="fa-solid fa-chart-pie text-lg"></i>
+        <span class="text-[10px] font-semibold">Home</span>
+      </button>
+      <button onclick="switchTab('siswa')" class="nav-btn-mobile flex flex-col items-center gap-1 p-2 rounded-xl text-slate-400" data-tab="siswa">
+        <i class="fa-solid fa-users text-lg"></i>
+        <span class="text-[10px] font-semibold">Siswa</span>
+      </button>
+      <button onclick="switchTab('scan')" class="nav-btn-mobile flex flex-col items-center justify-center -mt-6 w-14 h-14 rounded-full bg-indigo-950 text-amber-400 shadow-lg border-4 border-white" data-tab="scan">
+        <i class="fa-solid fa-qrcode text-xl"></i>
+      </button>
+      <button onclick="switchTab('spp')" class="nav-btn-mobile flex flex-col items-center gap-1 p-2 rounded-xl text-slate-400" data-tab="spp">
+        <i class="fa-brands fa-whatsapp text-lg"></i>
+        <span class="text-[10px] font-semibold">SPP WA</span>
+      </button>
+      <button onclick="switchTab('piagam')" class="nav-btn-mobile flex flex-col items-center gap-1 p-2 rounded-xl text-slate-400" data-tab="piagam">
+        <i class="fa-solid fa-award text-lg"></i>
+        <span class="text-[10px] font-semibold">Piagam</span>
+      </button>
+    </nav>
+
+  </div>
+
+  <!-- SCRIPT APLIKASI -->
+  <script>
+    // State Data
+    const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbw-EVWCXMTMsYLathbQtmvAE285QRa0mGaOCLOOYsr2xqpizjItxaeHhpl9QUC_WFeD/exec";
+    let GAS_URL = localStorage.getItem("bimbel_asa_gas_url") || DEFAULT_GAS_URL;
+    let siswaList = JSON.parse(localStorage.getItem("bimbel_asa_siswa")) || [
+      {
+        ID_Siswa: "ASA-1001",
+        Nama: "Alya Putri Rahma",
+        Kelas: "6 SD - Matematika",
+        No_WA: "6281234567890",
+        Tgl_SPP: 10,
+        Status_SPP: "Belum Lunas",
+        URL_Foto: "https://placehold.co/200x200/312e81/fbbf24?text=Alya"
+      },
+      {
+        ID_Siswa: "ASA-1002",
+        Nama: "Rizky Pratama",
+        Kelas: "9 SMP - Bahasa Inggris",
+        No_WA: "6289876543210",
+        Tgl_SPP: 5,
+        Status_SPP: "Lunas",
+        URL_Foto: "https://placehold.co/200x200/065f46/ffffff?text=Rizky"
+      }
+    ];
+    let absensiList = JSON.parse(localStorage.getItem("bimbel_asa_absensi")) || [];
+    let html5QrCode = null;
+
+    // Inisialisasi saat halaman dimuat
+    window.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("setting-gas-url").value = GAS_URL;
+      document.getElementById("cert-tanggal").textContent = new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+      updateConnectionBadge();
+      renderAll();
+      if (GAS_URL) syncFromSpreadsheet();
+    });
+
+    // Toast Notification
+    function showToast(msg, type = "success") {
+      const toast = document.getElementById("toast");
+      const icon = document.getElementById("toast-icon");
+      document.getElementById("toast-msg").textContent = msg;
+      icon.className = type === "success" 
+        ? "fa-solid fa-circle-check text-emerald-500 text-lg" 
+        : "fa-solid fa-circle-exclamation text-rose-500 text-lg";
+      toast.classList.remove("hidden");
+      setTimeout(() => toast.classList.remove("translate-y-[-20px]", "opacity-0"), 10);
+      setTimeout(() => {
+        toast.classList.add("translate-y-[-20px]", "opacity-0");
+        setTimeout(() => toast.classList.add("hidden"), 300);
+      }, 3000);
+    }
+
+    // Ganti Tab / Menu
+    function switchTab(tabId) {
+      document.querySelectorAll(".tab-content").forEach(el => el.classList.add("hidden"));
+      document.getElementById("tab-" + tabId).classList.remove("hidden");
+
+      const titles = {
+        dashboard: "Dashboard",
+        siswa: "Data Siswa & QR Code",
+        scan: "Scan Absensi QR",
+        absensi: "Rekap Absensi Lengkap",
+        spp: "SPP & Pengingat WA",
+        piagam: "Cetak Piagam Otomatis",
+        settings: "Pengaturan Koneksi"
+      };
+      document.getElementById("page-title").textContent = titles[tabId] || "Bimbel ASA";
+
+      // Update style Desktop Sidebar
+      document.querySelectorAll(".nav-btn-desktop").forEach(btn => {
+        if (btn.dataset.tab === tabId) {
+          btn.className = "nav-btn-desktop w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all bg-indigo-800 text-white";
+        } else {
+          btn.className = "nav-btn-desktop w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-indigo-200 hover:bg-indigo-900 hover:text-white";
+        }
+      });
+
+      // Update style Mobile Bottom Nav
+      document.querySelectorAll(".nav-btn-mobile").forEach(btn => {
+        if (btn.dataset.tab === "scan") return;
+        btn.className = btn.dataset.tab === tabId
+          ? "nav-btn-mobile flex flex-col items-center gap-1 p-2 rounded-xl text-indigo-700"
+          : "nav-btn-mobile flex flex-col items-center gap-1 p-2 rounded-xl text-slate-400";
+      });
+
+      if (tabId !== "scan") stopQRScanner();
+      if (tabId === "piagam") updatePiagamPreview();
+    }
+
+    // Update Badge Status Koneksi
+    function updateConnectionBadge() {
+      const badge = document.getElementById("connection-badge");
+      if (GAS_URL) {
+        badge.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700 border border-emerald-200";
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span> Terhubung Sheets`;
+      } else {
+        badge.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-700 border border-amber-200";
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span> Mode Demo`;
+      }
+    }
+
+    // Simpan URL GAS
+    function saveGasUrl() {
+      GAS_URL = document.getElementById("setting-gas-url").value.trim();
+      localStorage.setItem("bimbel_asa_gas_url", GAS_URL);
+      updateConnectionBadge();
+      showToast("URL Spreadsheet disimpan!");
+      if (GAS_URL) syncFromSpreadsheet();
+    }
+
+    // Sinkronisasi GET dari Google Apps Script
+    async function syncFromSpreadsheet() {
+      if (!GAS_URL) return showToast("Masukkan URL Web App di menu Pengaturan dulu.", "error");
+      const icon = document.getElementById("sync-icon");
+      icon.classList.add("fa-spin");
+      try {
+        const res = await fetch(GAS_URL + "?action=getAll");
+        const data = await res.json();
+        if (data.status === "success") {
+          siswaList = data.siswa || [];
+          absensiList = data.absensi || [];
+          localStorage.setItem("bimbel_asa_siswa", JSON.stringify(siswaList));
+          localStorage.setItem("bimbel_asa_absensi", JSON.stringify(absensiList));
+          renderAll();
+          showToast("Data berhasil disinkronkan dari Spreadsheet!");
+        }
+      } catch (e) {
+        showToast("Gagal sinkronisasi. Cek URL Web App Anda.", "error");
+      } finally {
+        icon.classList.remove("fa-spin");
+      }
+    }
+
+    // Render Semua Komponen
+    function renderAll() {
+      // Statistik Dashboard
+      const today = new Date().toISOString().split("T")[0];
+      document.getElementById("stat-total-siswa").textContent = siswaList.length;
+      document.getElementById("stat-hadir-today").textContent = absensiList.filter(a => String(a.Tanggal).startsWith(today)).length;
+      document.getElementById("stat-spp-belum").textContent = siswaList.filter(s => s.Status_SPP !== "Lunas").length;
+      document.getElementById("stat-total-absen").textContent = absensiList.length;
+
+      // Render Kartu Siswa & QR
+      const container = document.getElementById("list-siswa-container");
+      container.innerHTML = "";
+      siswaList.forEach((s, idx) => {
+        const foto = s.URL_Foto || `https://placehold.co/200x200/e2e8f0/475569?text=${encodeURIComponent(s.Nama[0] || 'S')}`;
+        const card = document.createElement("div");
+        card.className = "bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 flex flex-col items-center text-center space-y-3 hover:shadow-md transition";
+        card.innerHTML = `
+          <img src="${foto}" onerror="this.src='https://placehold.co/200x200/e2e8f0/475569?text=ASA'" class="w-20 h-20 rounded-full object-cover border-4 border-indigo-50 shadow-sm" alt="${s.Nama}">
+          <div>
+            <h4 class="font-bold text-slate-900">${s.Nama}</h4>
+            <p class="text-xs text-slate-500">${s.Kelas} • <span class="font-mono text-indigo-600">${s.ID_Siswa}</span></p>
+          </div>
+          <div id="qr-siswa-${idx}" class="p-2 bg-white border border-slate-100 rounded-xl shadow-inner"></div>
+          <div class="w-full pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+            <span class="px-2.5 py-1 rounded-full font-semibold ${s.Status_SPP === 'Lunas' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${s.Status_SPP}</span>
+            <button onclick="sendWhatsApp('${s.No_WA}', '${s.Nama}', '${s.Tgl_SPP}')" class="text-emerald-600 hover:text-emerald-700 font-semibold flex items-center gap-1">
+              <i class="fa-brands fa-whatsapp text-sm"></i> WA Ortu
+            </button>
+          </div>
+        `;
+        container.appendChild(card);
+        new QRCode(document.getElementById(`qr-siswa-${idx}`), { text: s.ID_Siswa, width: 96, height: 96 });
+      });
+
+      // Dropdown Manual Absen & Piagam
+      const opts = siswaList.map(s => `<option value="${s.ID_Siswa}">${s.Nama} (${s.Kelas})</option>`).join("");
+      document.getElementById("manual-absen-select").innerHTML = opts;
+      document.getElementById("piagam-siswa-select").innerHTML = opts;
+
+      // Tabel Absensi
+      const absenBody = document.getElementById("table-absensi-body");
+      absenBody.innerHTML = [...absensiList].reverse().map(a => `
+        <tr class="hover:bg-slate-50/70">
+          <td class="px-5 py-3.5 text-slate-600">${String(a.Tanggal).split("T")[0]}</td>
+          <td class="px-5 py-3.5 text-slate-600">${a.Waktu}</td>
+          <td class="px-5 py-3.5 font-mono text-xs text-indigo-600">${a.ID_Siswa}</td>
+          <td class="px-5 py-3.5 font-semibold text-slate-900">${a.Nama}</td>
+          <td class="px-5 py-3.5 text-slate-600">${a.Kelas}</td>
+          <td class="px-5 py-3.5"><span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">${a.Status}</span></td>
+        </tr>
+      `).join("") || `<tr><td colspan="6" class="text-center py-8 text-slate-400 text-xs">Belum ada catatan absensi.</td></tr>`;
+
+      // Tabel SPP & WA
+      const sppBody = document.getElementById("table-spp-body");
+      sppBody.innerHTML = siswaList.map(s => `
+        <tr class="hover:bg-slate-50/70">
+          <td class="px-5 py-3.5">
+            <div class="font-semibold text-slate-900">${s.Nama}</div>
+            <div class="text-xs text-slate-500">${s.Kelas}</div>
+          </td>
+          <td class="px-5 py-3.5 text-slate-600">Tgl ${s.Tgl_SPP} setiap bulan</td>
+          <td class="px-5 py-3.5 text-slate-600 font-mono text-xs">${s.No_WA}</td>
+          <td class="px-5 py-3.5">
+            <button onclick="toggleStatusSpp('${s.ID_Siswa}')" class="px-3 py-1 rounded-full text-xs font-semibold transition ${s.Status_SPP === 'Lunas' ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200' : 'bg-rose-100 text-rose-700 hover:bg-rose-200'}">
+              ${s.Status_SPP}
+            </button>
+          </td>
+          <td class="px-5 py-3.5 text-right">
+            <button onclick="sendWhatsApp('${s.No_WA}', '${s.Nama}', '${s.Tgl_SPP}')" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl shadow-sm transition">
+              <i class="fa-brands fa-whatsapp"></i> Kirim WA
+            </button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    // Submit Form Siswa Baru
+    document.getElementById("form-siswa").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("btn-simpan-siswa");
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan...`;
+
+      const nama = document.getElementById("input-nama").value.trim();
+      const kelas = document.getElementById("input-kelas").value.trim();
+      const noWa = document.getElementById("input-wa").value.trim().replace(/\D/g, "");
+      const tglSpp = document.getElementById("input-tgl-spp").value;
+      const fileInput = document.getElementById("input-foto");
+
+      let fotoBase64 = "";
+      let fotoType = "";
+      if (fileInput.files.length > 0) {
+        const file = fileInput.files[0];
+        fotoType = file.type;
+        fotoBase64 = await toBase64(file);
+      }
+
+      if (GAS_URL) {
+        try {
+          const res = await fetch(GAS_URL, {
+            method: "POST",
+            body: JSON.stringify({ action: "addSiswa", nama, kelas, noWa, tglSpp, fotoBase64, fotoType })
+          });
+          const data = await res.json();
+          if (data.status === "success") {
+            showToast("Siswa tersimpan di Google Sheets & Drive!");
+            await syncFromSpreadsheet();
+          }
+        } catch (err) {
+          showToast("Gagal mengirim ke server.", "error");
+        }
+      } else {
+        // Mode Demo Lokal
+        const newId = "ASA-" + Math.floor(1000 + Math.random() * 9000);
+        siswaList.push({
+          ID_Siswa: newId,
+          Nama: nama,
+          Kelas: kelas,
+          No_WA: noWa,
+          Tgl_SPP: tglSpp,
+          Status_SPP: "Belum Lunas",
+          URL_Foto: fotoBase64 || `https://placehold.co/200x200/312e81/fbbf24?text=${encodeURIComponent(nama[0])}`
+        });
+        localStorage.setItem("bimbel_asa_siswa", JSON.stringify(siswaList));
+        renderAll();
+        showToast("Siswa ditambahkan (Mode Demo)!");
+      }
+
+      e.target.reset();
+      btn.disabled = false;
+      btn.innerHTML = `<i class="fa-solid fa-floppy-disk"></i> Simpan & Buat QR`;
+    });
+
+    function toBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = error => reject(error);
+      });
+    }
+
+    // Kirim Pengingat WA Otomatis
+    function sendWhatsApp(noWa, nama, tglSpp) {
+      const cleanNo = String(noWa).replace(/\D/g, "");
+      const pesan = `Assalamu'alaikum Bapak/Ibu Orang Tua dari *${nama}*.\n\nKami dari *Bimbel ASA* ingin menginformasikan pengingat pembayaran SPP bulanan yang jatuh tempo setiap tanggal *${tglSpp}*.\n\nTerima kasih atas perhatian dan kerja samanya. 🙏`;
+      const url = `https://wa.me/${cleanNo}?text=${encodeURIComponent(pesan)}`;
+      window.open(url, "_blank");
+    }
+
+    // Toggle Status SPP
+    async function toggleStatusSpp(idSiswa) {
+      const siswa = siswaList.find(s => s.ID_Siswa === idSiswa);
+      if (!siswa) return;
+      const newStatus = siswa.Status_SPP === "Lunas" ? "Belum Lunas" : "Lunas";
+      siswa.Status_SPP = newStatus;
+      localStorage.setItem("bimbel_asa_siswa", JSON.stringify(siswaList));
+      renderAll();
+
+      if (GAS_URL) {
+        fetch(GAS_URL, {
+          method: "POST",
+          body: JSON.stringify({ action: "updateSpp", idSiswa, statusSpp: newStatus })
+        });
+      }
+      showToast(`Status SPP ${siswa.Nama} diubah menjadi ${newStatus}`);
+    }
+
+    // Absen Manual
+    function absenManual() {
+      const id = document.getElementById("manual-absen-select").value;
+      if (id) prosesAbsen(id);
+    }
+
+    // Proses Catat Absen
+    async function prosesAbsen(idSiswa) {
+      const siswa = siswaList.find(s => s.ID_Siswa === idSiswa);
+      if (!siswa) return showToast("QR Code tidak dikenali!", "error");
+
+      const now = new Date();
+      const tanggal = now.toISOString().split("T")[0];
+      const waktu = now.toTimeString().split(" ")[0];
+
+      absensiList.push({ Tanggal: tanggal, Waktu: waktu, ID_Siswa: siswa.ID_Siswa, Nama: siswa.Nama, Kelas: siswa.Kelas, Status: "Hadir" });
+      localStorage.setItem("bimbel_asa_absensi", JSON.stringify(absensiList));
+      renderAll();
+      showToast(`Absen berhasil: ${siswa.Nama} (Hadir)`);
+
+      if (GAS_URL) {
+        fetch(GAS_URL, {
+          method: "POST",
+          body: JSON.stringify({ action: "catatAbsen", idSiswa: siswa.ID_Siswa, nama: siswa.Nama, kelas: siswa.Kelas, status: "Hadir" })
+        });
+      }
+    }
+
+    // QR Code Scanner Kamera
+    function startQRScanner() {
+      if (!html5QrCode) html5QrCode = new Html5Qrcode("qr-reader");
+      html5QrCode.start(
+        { facingMode: "environment" },
+        { fps: 10, qrbox: 200 },
+        (decodedText) => {
+          prosesAbsen(decodedText);
+          stopQRScanner();
+        },
+        () => {}
+      ).catch(() => showToast("Izin kamera ditolak atau tidak tersedia.", "error"));
+    }
+
+    function stopQRScanner() {
+      if (html5QrCode && html5QrCode.isScanning) {
+        html5QrCode.stop().catch(() => {});
+      }
+    }
+
+    // Preview Piagam
+    function updatePiagamPreview() {
+      const id = document.getElementById("piagam-siswa-select").value;
+      const siswa = siswaList.find(s => s.ID_Siswa === id);
+      if (siswa) {
+        document.getElementById("cert-nama").textContent = siswa.Nama;
+        document.getElementById("cert-kelas").textContent = siswa.Kelas;
+      }
+      document.getElementById("cert-predikat").textContent = document.getElementById("piagam-predikat").value;
+    }
+  </script>
+</body>
+</html>
