@@ -48,6 +48,14 @@
       }
       @page { size: landscape; margin: 0; }
     }
+    #area-cetak { display: none; }
+    @media print {
+      body.cetak-qr > *:not(#area-cetak) { display: none !important; }
+      body.cetak-qr #area-cetak { display: flex; flex-wrap: wrap; gap: 5mm; padding: 8mm; }
+      body.cetak-qr #area-cetak * { visibility: visible; }
+      .kartu-qr { width: 60mm; border: 1px dashed #999; padding: 4mm; text-align: center; font-size: 11px; break-inside: avoid; }
+      .kartu-qr img { width: 42mm; margin: 2mm auto; display: block; }
+    }
   </style>
 </head>
 <body class="text-slate-800 antialiased overflow-x-hidden w-full">
@@ -177,43 +185,39 @@
 
         <!-- 2. DATA SISWA & QR -->
         <section id="tab-siswa" class="tab-content hidden space-y-6">
-          <!-- Form Input Siswa -->
           <div class="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-sm">
-            <h3 class="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
-              <i class="fa-solid fa-user-plus text-indigo-600"></i> Tambah Siswa Baru
-            </h3>
+            <h3 id="judul-form" class="text-base font-bold text-slate-900 mb-4">Tambah Siswa Baru</h3>
             <form id="form-siswa" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Nama Lengkap Siswa</label>
-                <input type="text" id="input-nama" required placeholder="Contoh: Budi Santoso" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm outline-none">
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Kelas / Program</label>
-                <input type="text" id="input-kelas" required placeholder="Contoh: 6 SD / Matematika" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm outline-none">
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1.5">No. WA Orang Tua (628...)</label>
-                <input type="tel" id="input-wa" required placeholder="Contoh: 6281234567890" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm outline-none">
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Tanggal Jatuh Tempo SPP (Tgl 1-31)</label>
-                <input type="number" id="input-tgl-spp" min="1" max="31" value="10" required class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm outline-none">
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1.5">Upload Foto Siswa</label>
-                <input type="file" id="input-foto" accept="image/*" class="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer">
-              </div>
-              <div class="flex items-end">
-                <button type="submit" id="btn-simpan-siswa" class="w-full py-2.5 px-5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-sm shadow-md transition flex items-center justify-center gap-2">
-                  <i class="fa-solid fa-floppy-disk"></i> Simpan & Buat QR
-                </button>
+              <label class="block text-xs font-semibold text-slate-600">Nama lengkap anak<input id="input-nama" type="text" required class="mt-1.5 w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 text-sm outline-none bg-white"></label>
+<label class="block text-xs font-semibold text-slate-600">Program<select id="input-kelas" required class="mt-1.5 w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 text-sm outline-none bg-white"><option value="">Pilih program</option><option>Baca Tulis</option><option>Hitung</option><option>Bahasa Inggris</option><option>Mapel</option></select></label>
+              <label class="block text-xs font-semibold text-slate-600">Tempat lahir<input id="input-tempat" type="text" required class="mt-1.5 w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 text-sm outline-none bg-white"></label>
+<label class="block text-xs font-semibold text-slate-600">Tanggal lahir<input id="input-lahir" type="date" required class="mt-1.5 w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 text-sm outline-none bg-white"></label>
+<label class="block text-xs font-semibold text-slate-600">Nama orang tua<input id="input-ortu" type="text" required class="mt-1.5 w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 text-sm outline-none bg-white"></label>
+<label class="block text-xs font-semibold text-slate-600">Nomor WA orang tua<input id="input-wa" type="tel" required placeholder="628..." class="mt-1.5 w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 text-sm outline-none bg-white"></label>
+
+              <label class="block text-xs font-semibold text-slate-600 sm:col-span-2 lg:col-span-3">Alamat lengkap<textarea id="input-alamat" required rows="2" class="mt-1.5 w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 text-sm outline-none bg-white"></textarea></label>
+              <label class="block text-xs font-semibold text-slate-600">Tanggal daftar<input id="input-daftar" type="date" required class="mt-1.5 w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 text-sm outline-none bg-white"></label>
+<label class="block text-xs font-semibold text-slate-600">Jatuh tempo SPP (tanggal 1-31)<input id="input-tgl-spp" type="number" min="1" max="31" value="10" required class="mt-1.5 w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 text-sm outline-none bg-white"></label>
+<label class="block text-xs font-semibold text-slate-600">Upload foto<input id="input-foto" type="file" accept="image/*" class="mt-1.5 w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 text-sm outline-none bg-white"></label>
+
+              <div class="flex gap-2 sm:col-span-2 lg:col-span-3">
+                <button type="submit" id="btn-simpan-siswa" class="py-2.5 px-4 rounded-xl text-sm font-semibold text-white bg-indigo-600">Simpan</button>
+                <button type="button" onclick="batalEdit()" class="py-2.5 px-4 rounded-xl text-sm font-semibold bg-slate-200 text-slate-700">Batal</button>
               </div>
             </form>
           </div>
 
-          <!-- Daftar Siswa & Kartu QR -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5" id="list-siswa-container">
-            <!-- Diisi otomatis oleh JS -->
+          <div class="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-sm space-y-3">
+            <div class="flex flex-wrap gap-2">
+              <button onclick="cetakTerpilih()" class="py-2.5 px-4 rounded-xl text-sm font-semibold text-white bg-indigo-600">Cetak QR terpilih</button>
+              <button onclick="cetakQR(siswaList)" class="py-2.5 px-4 rounded-xl text-sm font-semibold text-white bg-amber-600">Cetak semua QR</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left whitespace-nowrap [&_td]:p-2 [&_th]:p-2">
+                <thead class="bg-slate-50 text-xs text-slate-600"><tr><th><input type="checkbox" id="pilih-semua" onchange="pilihSemua(this.checked)" aria-label="Pilih semua"></th><th>No</th><th>Foto</th><th>Nama anak</th><th>Program</th><th>Tempat, tgl lahir</th><th>Orang tua</th><th>WA</th><th>Alamat</th><th>Tgl daftar</th><th>QR</th><th>Aksi</th></tr></thead>
+                <tbody id="list-siswa-container"></tbody>
+              </table>
+            </div>
           </div>
         </section>
 
@@ -312,7 +316,7 @@
                 <label class="block text-xs font-semibold text-slate-600 mb-1.5">Keterangan / Predikat</label>
                 <input type="text" id="piagam-predikat" oninput="updatePiagamPreview()" value="Telah menyelesaikan program bimbingan dengan sangat baik" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm outline-none">
               </div>
-              <button onclick="window.print()" class="py-2.5 px-5 bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl text-sm shadow-md transition flex items-center justify-center gap-2">
+              <button onclick="document.body.classList.remove('cetak-qr'); window.print()" class="py-2.5 px-5 bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl text-sm shadow-md transition flex items-center justify-center gap-2">
                 <i class="fa-solid fa-print"></i> Cetak / Simpan PDF
               </button>
             </div>
@@ -410,6 +414,7 @@
     window.addEventListener("DOMContentLoaded", () => {
       document.getElementById("cert-tanggal").textContent = new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
       updateConnectionBadge();
+      el("input-daftar").value = tanggalHariIni();
       absensiList = rapikanAbsensi(absensiList);
       renderAll();
       if (GAS_URL) syncFromSpreadsheet();
@@ -501,6 +506,7 @@
         const data = await res.json();
         if (data.status === "success") {
           siswaList = data.siswa || [];
+          versiBackend = data.versi;
           absensiList = rapikanAbsensi(data.absensi);
           localStorage.setItem("bimbel_asa_siswa", JSON.stringify(siswaList));
           localStorage.setItem("bimbel_asa_absensi", JSON.stringify(absensiList));
@@ -523,30 +529,24 @@
       document.getElementById("stat-spp-belum").textContent = siswaList.filter(s => s.Status_SPP !== "Lunas").length;
       document.getElementById("stat-total-absen").textContent = absensiList.length;
 
-      // Render Kartu Siswa & QR
+      // Tabel Siswa
       const container = document.getElementById("list-siswa-container");
-      container.innerHTML = "";
-      siswaList.forEach((s, idx) => {
-        const foto = s.URL_Foto || `https://placehold.co/200x200/e2e8f0/475569?text=${encodeURIComponent(s.Nama[0] || 'S')}`;
-        const card = document.createElement("div");
-        card.className = "bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 flex flex-col items-center text-center space-y-3 hover:shadow-md transition";
-        card.innerHTML = `
-          <img src="${foto}" onerror="this.src='https://placehold.co/200x200/e2e8f0/475569?text=ASA'" class="w-20 h-20 rounded-full object-cover border-4 border-indigo-50 shadow-sm" alt="${s.Nama}">
-          <div>
-            <h4 class="font-bold text-slate-900">${s.Nama}</h4>
-            <p class="text-xs text-slate-500">${s.Kelas} • <span class="font-mono text-indigo-600">${s.ID_Siswa}</span></p>
-          </div>
-          <div id="qr-siswa-${idx}" class="p-2 bg-white border border-slate-100 rounded-xl shadow-inner"></div>
-          <div class="w-full pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
-            <span class="px-2.5 py-1 rounded-full font-semibold ${s.Status_SPP === 'Lunas' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${s.Status_SPP}</span>
-            <button onclick="sendWhatsApp('${s.No_WA}', '${s.Nama}', '${s.Tgl_SPP}')" class="text-emerald-600 hover:text-emerald-700 font-semibold flex items-center gap-1">
-              <i class="fa-brands fa-whatsapp text-sm"></i> WA Ortu
-            </button>
-          </div>
-        `;
-        container.appendChild(card);
-        new QRCode(document.getElementById(`qr-siswa-${idx}`), { text: s.ID_Siswa, width: 96, height: 96 });
-      });
+      container.innerHTML = siswaList.map((s, i) => `
+        <tr class="border-t border-slate-100">
+          <td><input type="checkbox" ${terpilih.has(s.ID_Siswa) ? "checked" : ""} onchange="this.checked ? terpilih.add('${s.ID_Siswa}') : terpilih.delete('${s.ID_Siswa}')"></td>
+          <td>${i + 1}</td>
+          <td><img src="${esc(s.URL_Foto || "https://placehold.co/80x80?text=ASA")}" class="w-10 h-10 rounded-full object-cover" alt=""></td>
+          <td class="font-semibold">${esc(s.Nama)}<div class="text-xs text-indigo-600">${s.ID_Siswa}</div></td>
+          <td>${esc(s.Kelas)}</td>
+          <td>${esc([s.Tempat_Lahir, tglIndo(s.Tgl_Lahir)].filter(Boolean).join(", "))}</td>
+          <td>${esc(s.Nama_Ortu)}</td>
+          <td><button onclick="waOrtu('${s.ID_Siswa}')" class="text-emerald-600 font-semibold">${esc(s.No_WA)}</button></td>
+          <td class="whitespace-normal min-w-[180px]">${esc(s.Alamat)}</td>
+          <td>${tglIndo(s.Tgl_Daftar)}</td>
+          <td><div id="qr-siswa-${i}" onclick="cetakSatu('${s.ID_Siswa}')" title="Klik untuk cetak" class="cursor-pointer w-12"></div></td>
+          <td><button onclick="editSiswa('${s.ID_Siswa}')" class="text-indigo-600 font-semibold mr-3">Edit</button><button onclick="hapusSiswa('${s.ID_Siswa}')" class="text-rose-600 font-semibold">Hapus</button></td>
+        </tr>`).join("") || `<tr><td colspan="12" class="text-center text-slate-400">Belum ada siswa.</td></tr>`;
+      siswaList.forEach((s, i) => new QRCode(document.getElementById(`qr-siswa-${i}`), { text: s.ID_Siswa, width: 48, height: 48 }));
 
       // Dropdown Manual Absen & Piagam
       const opts = siswaList.map(s => `<option value="${s.ID_Siswa}">${s.Nama} (${s.Kelas})</option>`).join("");
@@ -598,61 +598,100 @@
     }
 
     // Submit Form Siswa Baru
-    document.getElementById("form-siswa").addEventListener("submit", async (e) => {
+    const terpilih = new Set();
+    let editId = "", versiBackend = "";
+    const el = id => document.getElementById(id);
+    const esc = v => String(v ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+    const tglIndo = v => v ? String(v).slice(0, 10).split("-").reverse().join("-") : "";
+
+    async function kirim(body) {
+      if (versiBackend !== "4") throw new Error("Apps Script belum versi 4. Deploy versi baru, lalu muat ulang.");
+      const data = await (await fetch(GAS_URL, { method: "POST", body: JSON.stringify(body) })).json();
+      if (data.status !== "success") throw new Error(data.message || "Gagal");
+      await syncFromSpreadsheet();
+    }
+
+    el("form-siswa").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const btn = document.getElementById("btn-simpan-siswa");
-      btn.disabled = true;
-      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan...`;
-
-      const nama = document.getElementById("input-nama").value.trim();
-      const kelas = document.getElementById("input-kelas").value.trim();
-      const noWa = document.getElementById("input-wa").value.trim().replace(/\D/g, "");
-      const tglSpp = document.getElementById("input-tgl-spp").value;
-      const fileInput = document.getElementById("input-foto");
-
-      let fotoBase64 = "";
-      let fotoType = "";
-      if (fileInput.files.length > 0) {
-        const file = fileInput.files[0];
-        fotoType = file.type;
-        fotoBase64 = await toBase64(file);
-      }
-
-      if (GAS_URL) {
-        try {
-          const res = await fetch(GAS_URL, {
-            method: "POST",
-            body: JSON.stringify({ action: "addSiswa", nama, kelas, noWa, tglSpp, fotoBase64, fotoType })
-          });
-          const data = await res.json();
-          if (data.status === "success") {
-            showToast("Siswa tersimpan di Google Sheets & Drive!");
-            await syncFromSpreadsheet();
-          }
-        } catch (err) {
-          showToast("Gagal mengirim ke server.", "error");
-        }
-      } else {
-        // Mode Demo Lokal
-        const newId = "ASA-" + Math.floor(1000 + Math.random() * 9000);
-        siswaList.push({
-          ID_Siswa: newId,
-          Nama: nama,
-          Kelas: kelas,
-          No_WA: noWa,
-          Tgl_SPP: tglSpp,
-          Status_SPP: "Belum Lunas",
-          URL_Foto: fotoBase64 || `https://placehold.co/200x200/312e81/fbbf24?text=${encodeURIComponent(nama[0])}`
+      const btn = el("btn-simpan-siswa");
+      btn.disabled = true; btn.textContent = "Menyimpan...";
+      try {
+        const file = el("input-foto").files[0];
+        await kirim({
+          action: editId ? "updateSiswa" : "addSiswa", idSiswa: editId,
+          nama: el("input-nama").value.trim(), kelas: el("input-kelas").value,
+          tempatLahir: el("input-tempat").value.trim(), tglLahir: el("input-lahir").value,
+          namaOrtu: el("input-ortu").value.trim(), noWa: el("input-wa").value.replace(/\D/g, "").replace(/^0/, "62"),
+          alamat: el("input-alamat").value.trim(), tglDaftar: el("input-daftar").value,
+          tglSpp: el("input-tgl-spp").value,
+          fotoBase64: file ? await toBase64(file) : "", fotoType: file ? file.type : ""
         });
-        localStorage.setItem("bimbel_asa_siswa", JSON.stringify(siswaList));
-        renderAll();
-        showToast("Siswa ditambahkan (Mode Demo)!");
+        showToast("Data siswa tersimpan!");
+        batalEdit();
+      } catch (err) {
+        showToast(err.message, "error");
+      } finally {
+        btn.disabled = false; btn.textContent = "Simpan";
       }
-
-      e.target.reset();
-      btn.disabled = false;
-      btn.innerHTML = `<i class="fa-solid fa-floppy-disk"></i> Simpan & Buat QR`;
     });
+
+    function batalEdit() {
+      editId = "";
+      el("form-siswa").reset();
+      el("input-daftar").value = tanggalHariIni();
+      el("judul-form").textContent = "Tambah Siswa Baru";
+    }
+
+    function editSiswa(id) {
+      const s = siswaList.find(x => x.ID_Siswa === id);
+      batalEdit();
+      editId = id;
+      const isi = { nama: s.Nama, kelas: s.Kelas, tempat: s.Tempat_Lahir, lahir: String(s.Tgl_Lahir || "").slice(0, 10), ortu: s.Nama_Ortu, wa: s.No_WA, alamat: s.Alamat, daftar: String(s.Tgl_Daftar || "").slice(0, 10), "tgl-spp": s.Tgl_SPP };
+      Object.entries(isi).forEach(([k, v]) => el("input-" + k).value = v ?? "");
+      el("judul-form").textContent = "Edit Siswa " + id;
+      el("form-siswa").scrollIntoView({ behavior: "smooth" });
+    }
+
+    async function hapusSiswa(id) {
+      const s = siswaList.find(x => x.ID_Siswa === id);
+      if (!confirm(`Hapus data ${s.Nama}? Riwayat absensi tetap disimpan.`)) return;
+      try {
+        await kirim({ action: "deleteSiswa", idSiswa: id });
+        terpilih.delete(id);
+        showToast("Data siswa dihapus.");
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    }
+
+    function waOrtu(id) {
+      const s = siswaList.find(x => x.ID_Siswa === id);
+      sendWhatsApp(s.No_WA, s.Nama, s.Tgl_SPP);
+    }
+
+    function pilihSemua(ya) {
+      siswaList.forEach(s => ya ? terpilih.add(s.ID_Siswa) : terpilih.delete(s.ID_Siswa));
+      renderAll();
+    }
+
+    const cetakSatu = id => cetakQR(siswaList.filter(s => s.ID_Siswa === id));
+    function cetakTerpilih() {
+      const list = siswaList.filter(s => terpilih.has(s.ID_Siswa));
+      if (!list.length) return showToast("Centang siswa yang akan dicetak.", "error");
+      cetakQR(list);
+    }
+
+    function cetakQR(list) {
+      let area = el("area-cetak");
+      if (!area) { area = document.createElement("div"); area.id = "area-cetak"; document.body.appendChild(area); }
+      area.innerHTML = list.map(s => {
+        const t = document.createElement("div");
+        new QRCode(t, { text: s.ID_Siswa, width: 300, height: 300 });
+        return `<div class="kartu-qr"><b>Bimbel ASA</b><img src="${t.querySelector("canvas").toDataURL()}"><b>${esc(s.Nama)}</b><div>${s.ID_Siswa} - ${esc(s.Kelas)}</div></div>`;
+      }).join("");
+      document.body.classList.add("cetak-qr");
+      setTimeout(() => window.print(), 300);
+    }
 
     function toBase64(file) {
       return new Promise((resolve, reject) => {
