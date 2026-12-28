@@ -104,6 +104,7 @@
         </button>
       </nav>
 
+      <div id="side-bawah" class="p-4 border-t border-indigo-800/60 flex flex-col gap-2"></div>
     </aside>
 
     <!-- KONTEN UTAMA -->
@@ -501,7 +502,53 @@
         sync.parentNode.insertBefore(bar, sync);
       }
       const t = (aksi, ikon, teks) => `<button onclick="${aksi}" title="${teks}" class="px-3 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white"><i class="fa-solid ${ikon}"></i> <span class="hidden sm:inline">${teks}</span></button>`;
-      bar.innerHTML = sesi ? t("bukaPengaturan()", "fa-gear", "Pengaturan") + t("keluar()", "fa-right-from-bracket", "Keluar") : t("bukaLogin()", "fa-lock", "Login");
+      if (sesi) {
+        const nama = esc(sesi.username);
+        bar.innerHTML = `<div class="flex items-center gap-2 min-w-0" title="Login sebagai ${nama}">
+            <span class="w-9 h-9 shrink-0 rounded-full bg-amber-400 text-indigo-950 font-bold flex items-center justify-center">${esc(String(sesi.username).charAt(0).toUpperCase())}</span>
+            <span class="leading-tight"><b class="block text-sm text-slate-900 truncate max-w-[72px] sm:max-w-[140px]">${nama}</b><span class="block text-xs text-slate-500">${sesi.role === "admin" ? "Admin" : "Guru"}</span></span>
+          </div>` + t("konfirmasiKeluar()", "fa-right-from-bracket", "Keluar");
+      } else {
+        bar.innerHTML = t("bukaLogin()", "fa-lock", "Login");
+      }
+      tataMenu();
+    }
+
+    // Pengaturan & status Sheets: di sidebar (PC), di header (HP, karena sidebar disembunyikan)
+    const layarLebar = window.matchMedia("(min-width: 768px)");
+    function tataMenu() {
+      const badge = document.getElementById("connection-badge");
+      const bar = document.getElementById("bar-akun");
+      let atur = document.getElementById("btn-atur");
+      if (!atur) {
+        atur = document.createElement("button");
+        atur.id = "btn-atur";
+        atur.title = "Pengaturan";
+        atur.onclick = () => bukaPengaturan();
+      }
+      const pc = layarLebar.matches;
+      atur.className = pc
+        ? "w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-indigo-200 hover:bg-indigo-900 hover:text-white transition-all"
+        : "px-3 py-2 rounded-xl text-sm bg-indigo-600 text-white";
+      atur.innerHTML = `<i class="fa-solid fa-gear w-5 text-center"></i>${pc ? " Pengaturan" : ""}`;
+      atur.style.display = sesi ? "" : "none";
+      if (pc) document.getElementById("side-bawah").append(atur, badge);
+      else { bar.before(badge); bar.prepend(atur); }
+    }
+    layarLebar.addEventListener("change", tataMenu);
+
+    async function konfirmasiKeluar() {
+      if (await popup(`<b>Yakin ingin keluar?</b><p style="font-size:14px;color:#64748b;margin-top:8px">Anda harus login lagi untuk mengelola data.</p>`, ["Batal", "Ya, keluar"], "#e11d48")) keluar();
+    }
+
+    // Layar tunggu saat akun diperiksa
+    function layarVerifikasi() {
+      const l = document.createElement("div");
+      l.setAttribute("role", "status");
+      l.style.cssText = "position:fixed;inset:0;z-index:9997;display:flex;align-items:center;justify-content:center;background:rgba(15,23,42,.65)";
+      l.innerHTML = `<div style="background:#fff;border-radius:24px;padding:28px 40px;text-align:center"><i class="fa-solid fa-spinner fa-spin" style="font-size:32px;color:#4f46e5"></i><p style="font-weight:700;margin-top:14px">Memverifikasi akun...</p><p style="font-size:13px;color:#64748b">Mohon tunggu sebentar</p></div>`;
+      document.body.appendChild(l);
+      return l;
     }
 
     function keluar() {
@@ -548,10 +595,16 @@
     function bukaLogin() {
       const l = lapisan(formHTML("f-login", "Login Bimbel ASA", isian("username", "Username") + isian("password", "Password", "password"), "Masuk"));
       saatKirim(l.querySelector("form"), async v => {
-        simpanSesi(await api({ action: "login", ...v }));
-        l.remove();
-        aturAkses();
-        await syncFromSpreadsheet();
+        const tunggu = layarVerifikasi();
+        try {
+          simpanSesi(await api({ action: "login", ...v }));
+          l.remove();
+          aturAkses();
+          await syncFromSpreadsheet();
+          if (sesi) showToast(`Login berhasil. Selamat datang, ${sesi.username}!`);
+        } finally {
+          tunggu.remove();
+        }
       });
     }
 
