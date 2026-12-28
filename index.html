@@ -423,20 +423,46 @@
       if (GAS_URL) syncFromSpreadsheet();
     });
 
-    // Toast Notification
+    // Notifikasi pojok kanan atas
+    let toastTimer = null;
     function showToast(msg, type = "success") {
-      const toast = document.getElementById("toast");
-      const icon = document.getElementById("toast-icon");
-      document.getElementById("toast-msg").textContent = msg;
-      icon.className = type === "success" 
-        ? "fa-solid fa-circle-check text-emerald-500 text-lg" 
-        : "fa-solid fa-circle-exclamation text-rose-500 text-lg";
-      toast.classList.remove("hidden");
-      setTimeout(() => toast.classList.remove("translate-y-[-20px]", "opacity-0"), 10);
-      setTimeout(() => {
-        toast.classList.add("translate-y-[-20px]", "opacity-0");
-        setTimeout(() => toast.classList.add("hidden"), 300);
-      }, 3000);
+      let box = document.getElementById("notif-toast");
+      if (!box) {
+        box = document.createElement("div");
+        box.id = "notif-toast";
+        box.setAttribute("role", "status");
+        document.body.appendChild(box);
+      }
+      const jenis = /^(Menyimpan|Menghapus)/.test(msg) ? "proses" : type === "success" ? "sukses" : "gagal";
+      const [warna, ikon, judul] = {
+        sukses: ["#059669", "fa-check", "Berhasil"],
+        gagal: ["#e11d48", "fa-xmark", "Perhatian"],
+        proses: ["#4f46e5", "fa-spinner fa-spin", "Mohon tunggu"]
+      }[jenis];
+      box.style.cssText = `position:fixed;top:16px;right:16px;z-index:10000;display:flex;gap:12px;align-items:center;max-width:calc(100vw - 32px);width:340px;background:#fff;border-radius:16px;padding:14px 16px;border-left:6px solid ${warna};box-shadow:0 12px 32px rgba(15,23,42,.18)`;
+      box.innerHTML = `<span style="background:${warna};color:#fff;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none"><i class="fa-solid ${ikon}"></i></span><div><b style="font-size:14px;color:#0f172a">${judul}</b><div style="font-size:13px;color:#475569"></div></div>`;
+      box.querySelector("div div").textContent = msg;
+      clearTimeout(toastTimer);
+      if (jenis !== "proses") toastTimer = setTimeout(() => box.style.display = "none", 3500);
+    }
+
+    // Pop-up umum untuk konfirmasi dan pratinjau QR
+    function popup(isi, tombol, warna) {
+      return new Promise(selesai => {
+        const layar = document.createElement("div");
+        layar.style.cssText = "position:fixed;inset:0;z-index:9998;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(15,23,42,.65)";
+        layar.innerHTML = `<div role="dialog" aria-modal="true" style="background:#fff;border-radius:24px;padding:28px;width:100%;max-width:340px;max-height:90vh;overflow-y:auto;text-align:center">${isi}<div style="display:flex;gap:10px;margin-top:22px"><button data-ya="0" style="flex:1;padding:11px;border-radius:12px;background:#e2e8f0;color:#334155;font-weight:600">${tombol[0]}</button><button data-ya="1" style="flex:1;padding:11px;border-radius:12px;background:${warna};color:#fff;font-weight:600">${tombol[1]}</button></div></div>`;
+        const tutup = ya => { layar.remove(); document.removeEventListener("keydown", esc_); selesai(ya); };
+        const esc_ = e => { if (e.key === "Escape") tutup(false); };
+        layar.onclick = e => {
+          const t = e.target.closest("button[data-ya]");
+          if (t) tutup(t.dataset.ya === "1");
+          else if (e.target === layar) tutup(false);
+        };
+        document.addEventListener("keydown", esc_);
+        document.body.appendChild(layar);
+        layar.querySelector('button[data-ya="0"]').focus();
+      });
     }
 
     // Ganti Tab / Menu
@@ -749,7 +775,9 @@
     async function hapusSiswa(id) {
       if (sedangSimpan) return showToast("Tunggu, data sebelumnya masih disimpan.", "error");
       const s = siswaList.find(x => x.ID_Siswa === id);
-      if (!confirm(`Hapus data ${s.Nama}? Riwayat absensi tetap disimpan.`)) return;
+      const yakin = await popup(`<div style="width:64px;height:64px;margin:0 auto 12px;border-radius:50%;background:#ffe4e6;color:#e11d48;display:flex;align-items:center;justify-content:center;font-size:26px"><i class="fa-solid fa-trash"></i></div><b style="font-size:19px;color:#0f172a">Hapus data ${esc(s.Nama)}?</b><p style="font-size:14px;color:#475569;margin-top:6px">${esc(id)}. Riwayat absensi tetap disimpan.</p>`, ["Batal", "Hapus"], "#e11d48");
+      if (!yakin) return;
+      showToast("Menghapus data...");
       try {
         await kirim({ action: "deleteSiswa", idSiswa: id });
         terpilih.delete(id);
@@ -769,7 +797,14 @@
       renderAll();
     }
 
-    const cetakSatu = id => cetakQR(siswaList.filter(s => s.ID_Siswa === id));
+    // Lihat QR dulu, cetak hanya jika tombol Cetak ditekan
+    async function cetakSatu(id) {
+      const s = siswaList.find(x => x.ID_Siswa === id);
+      const t = document.createElement("div");
+      new QRCode(t, { text: s.ID_Siswa, width: 300, height: 300 });
+      const cetak = await popup(`<b style="color:#4f46e5">Bimbel ASA</b><img src="${t.querySelector("canvas").toDataURL()}" alt="QR ${esc(s.Nama)}" style="width:220px;max-width:100%;margin:14px auto;display:block"><b style="font-size:19px;color:#0f172a">${esc(s.Nama)}</b><p style="font-size:13px;color:#475569">${esc(s.ID_Siswa)}, ${esc(s.Kelas)}</p>`, ["Tutup", "Cetak"], "#4f46e5");
+      if (cetak) cetakQR([s]);
+    }
     function cetakTerpilih() {
       const list = siswaList.filter(s => terpilih.has(s.ID_Siswa));
       if (!list.length) return showToast("Centang siswa yang akan dicetak.", "error");
