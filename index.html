@@ -435,6 +435,7 @@
       document.getElementById("setting-gas-url").value = GAS_URL;
       document.getElementById("cert-tanggal").textContent = new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
       updateConnectionBadge();
+      absensiList = rapikanAbsensi(absensiList);
       renderAll();
       if (GAS_URL) syncFromSpreadsheet();
     });
@@ -513,6 +514,18 @@
       if (GAS_URL) syncFromSpreadsheet();
     }
 
+    // Samakan tanggal & jam dengan yang tampil di spreadsheet (WIB)
+    function rapikanAbsensi(list) {
+      return (list || []).map(a => {
+        const b = { ...a };
+        const tgl = String(b.Tanggal), jam = String(b.Waktu);
+        if (tgl.includes("T")) b.Tanggal = new Date(Date.parse(tgl) + 7 * 3600000).toISOString().slice(0, 10);
+        // Jam lama bertahun 1899: zona Jakarta saat itu UTC+07:07:12
+        if (jam.includes("T")) b.Waktu = new Date(Date.parse(jam) + (7 * 3600 + 7 * 60 + 12) * 1000).toISOString().slice(11, 19);
+        return b;
+      });
+    }
+
     // Sinkronisasi GET dari Google Apps Script
     async function syncFromSpreadsheet() {
       if (!GAS_URL) return showToast("Masukkan URL Web App di menu Pengaturan dulu.", "error");
@@ -523,7 +536,7 @@
         const data = await res.json();
         if (data.status === "success") {
           siswaList = data.siswa || [];
-          absensiList = data.absensi || [];
+          absensiList = rapikanAbsensi(data.absensi);
           localStorage.setItem("bimbel_asa_siswa", JSON.stringify(siswaList));
           localStorage.setItem("bimbel_asa_absensi", JSON.stringify(absensiList));
           renderAll();
@@ -775,6 +788,20 @@
       showNotifAbsen("proses", "Menyimpan...", `Mohon tunggu, ${siswa.Nama}`);
       try {
         if (GAS_URL) {
+          // Cek data terbaru di spreadsheet sebelum menyimpan
+          const cek = await (await fetch(GAS_URL + "?action=getAll&t=" + Date.now())).json();
+          if (cek.status !== "success") {
+            return showNotifAbsen("gagal", "Gagal Memeriksa Data", cek.message || "Coba scan lagi.");
+          }
+          absensiList = rapikanAbsensi(cek.absensi);
+          const adaDiSheet = absensiList.some(a =>
+            String(a.ID_Siswa).trim() === String(siswa.ID_Siswa).trim() && a.Tanggal === tanggal
+          );
+          if (adaDiSheet) {
+            renderAll();
+            return showNotifAbsen("dobel", "Sudah Absen", pesanDobel);
+          }
+
           const res = await fetch(GAS_URL, {
             method: "POST",
             body: JSON.stringify({ action: "catatAbsen", idSiswa: siswa.ID_Siswa, nama: siswa.Nama, kelas: siswa.Kelas, status: "Hadir" })
