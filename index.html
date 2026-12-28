@@ -577,16 +577,23 @@
 
       // Tabel Absensi
       const absenBody = document.getElementById("table-absensi-body");
-      absenBody.innerHTML = [...absensiList].reverse().map(a => `
+      absenBody.innerHTML = [...absensiList].reverse().map(a => {
+        // Rapikan format waktu jika dari Google Sheets berupa ISO string (1899-12-30T...)
+        let waktuTampil = String(a.Waktu || "");
+        if (waktuTampil.includes("T")) {
+          waktuTampil = waktuTampil.split("T")[1].split(".")[0];
+        }
+        return `
         <tr class="hover:bg-slate-50/70">
           <td class="px-5 py-3.5 text-slate-600">${String(a.Tanggal).split("T")[0]}</td>
-          <td class="px-5 py-3.5 text-slate-600">${a.Waktu}</td>
+          <td class="px-5 py-3.5 text-slate-600 font-mono text-xs">${waktuTampil}</td>
           <td class="px-5 py-3.5 font-mono text-xs text-indigo-600">${a.ID_Siswa}</td>
           <td class="px-5 py-3.5 font-semibold text-slate-900">${a.Nama}</td>
           <td class="px-5 py-3.5 text-slate-600">${a.Kelas}</td>
           <td class="px-5 py-3.5"><span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">${a.Status}</span></td>
         </tr>
-      `).join("") || `<tr><td colspan="6" class="text-center py-8 text-slate-400 text-xs">Belum ada catatan absensi.</td></tr>`;
+      `;
+      }).join("") || `<tr><td colspan="6" class="text-center py-8 text-slate-400 text-xs">Belum ada catatan absensi.</td></tr>`;
 
       // Tabel SPP & WA
       const sppBody = document.getElementById("table-spp-body");
@@ -719,17 +726,37 @@
       const tanggal = now.toISOString().split("T")[0];
       const waktu = now.toTimeString().split(" ")[0];
 
+      // Cegah absen dobel dalam 1 hari
+      const sudahAbsen = absensiList.some(a =>
+        String(a.ID_Siswa).trim() === String(siswa.ID_Siswa).trim() &&
+        String(a.Tanggal).split("T")[0] === tanggal
+      );
+      if (sudahAbsen) {
+        return showToast(`${siswa.Nama} sudah tercatat hadir hari ini!`, "error");
+      }
+
+      if (GAS_URL) {
+        try {
+          const res = await fetch(GAS_URL, {
+            method: "POST",
+            body: JSON.stringify({ action: "catatAbsen", idSiswa: siswa.ID_Siswa, nama: siswa.Nama, kelas: siswa.Kelas, status: "Hadir" })
+          });
+          const data = await res.json();
+          if (data.status === "duplicate") {
+            return showToast(data.message || `${siswa.Nama} sudah tercatat hadir hari ini!`, "error");
+          }
+          if (data.status !== "success") {
+            return showToast(data.message || "Gagal menyimpan daftar hadir.", "error");
+          }
+        } catch (err) {
+          return showToast("Gagal terhubung ke server spreadsheet.", "error");
+        }
+      }
+
       absensiList.push({ Tanggal: tanggal, Waktu: waktu, ID_Siswa: siswa.ID_Siswa, Nama: siswa.Nama, Kelas: siswa.Kelas, Status: "Hadir" });
       localStorage.setItem("bimbel_asa_absensi", JSON.stringify(absensiList));
       renderAll();
-      showToast(`Absen berhasil: ${siswa.Nama} (Hadir)`);
-
-      if (GAS_URL) {
-        fetch(GAS_URL, {
-          method: "POST",
-          body: JSON.stringify({ action: "catatAbsen", idSiswa: siswa.ID_Siswa, nama: siswa.Nama, kelas: siswa.Kelas, status: "Hadir" })
-        });
-      }
+      showToast(`Daftar hadir ${siswa.Nama} berhasil tersimpan!`);
     }
 
     // QR Code Scanner Kamera
