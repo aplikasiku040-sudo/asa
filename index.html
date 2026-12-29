@@ -852,6 +852,40 @@
       }
     }
 
+    // Sinkron otomatis: perubahan dari perangkat lain muncul tanpa refresh
+    let sedangCek = false;
+    const sibukMenyimpan = () => sedangSimpan || antreanAbsen.size > 0;
+    async function sinkronOtomatis() {
+      if (!sesi || sedangCek || document.hidden || sibukMenyimpan()) return;
+      sedangCek = true;
+      const token = sesi.token;
+      const sebelum = JSON.stringify([siswaList, absensiList]);
+      try {
+        const data = await (await fetchAman(GAS_URL, { body: JSON.stringify({ action: "getAll" }) })).json();
+        // Abaikan jika selama menunggu ada perubahan di perangkat ini
+        if (data.status !== "success" || !sesi || sesi.token !== token || sibukMenyimpan() || JSON.stringify([siswaList, absensiList]) !== sebelum) return;
+        const siswaBaru = data.siswa || [], absenBaru = rapikanAbsensi(data.absensi);
+        if (JSON.stringify([siswaBaru, absenBaru]) === sebelum) return;
+        siswaList = siswaBaru;
+        absensiList = absenBaru;
+        localStorage.setItem("bimbel_asa_siswa", JSON.stringify(siswaList));
+        localStorage.setItem("bimbel_asa_absensi", JSON.stringify(absensiList));
+        const pilihan = ["manual-absen-select", "piagam-siswa-select"].map(id => [id, document.getElementById(id).value]);
+        renderAll();
+        pilihan.forEach(([id, v]) => {
+          const x = document.getElementById(id);
+          if ([...x.options].some(o => o.value === v)) x.value = v;
+        });
+      } catch (e) {
+        if (!sesi) showToast(e.message, "error"); // sesi berakhir; gangguan jaringan dicoba lagi nanti
+      } finally {
+        sedangCek = false;
+      }
+    }
+    setInterval(sinkronOtomatis, 10000);
+    document.addEventListener("visibilitychange", sinkronOtomatis);
+    window.addEventListener("online", sinkronOtomatis);
+
     // Render Semua Komponen
     function renderAll() {
       // Statistik Dashboard
