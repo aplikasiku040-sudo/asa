@@ -96,6 +96,10 @@
     #dash-bar { width: 0; background: linear-gradient(90deg, #10b981, #4f46e5); transition: width .8s ease; }
     @media (prefers-reduced-motion: reduce) { #tab-dashboard > *, .lambai { animation: none; } }
 
+    /* Indikator proses tetap berputar walau "efek animasi" Windows/HP dimatikan */
+    i.fa-spin, div.animate-spin { animation-name: putar !important; animation-duration: .9s !important; animation-timing-function: linear !important; animation-iteration-count: infinite !important; animation-delay: 0s !important; }
+    @keyframes putar { to { transform: rotate(360deg); } }
+
     /* Custom Scrollbar */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #f1f5f9; }
@@ -399,7 +403,7 @@
           <div class="bg-emerald-50 border border-emerald-200/80 rounded-2xl p-4 flex items-start gap-3">
             <i class="fa-brands fa-whatsapp text-2xl text-emerald-600 mt-0.5"></i>
             <div class="text-xs text-emerald-900 leading-relaxed">
-              <strong>Pengingat SPP WhatsApp:</strong> Klik tombol <strong>"Kirim WA"</strong> pada siswa yang belum lunas atau mendekati tanggal jatuh tempo untuk langsung membuka pesan tagihan otomatis ke nomor orang tua.
+              <strong>Pengingat SPP WhatsApp:</strong> Klik tombol <strong>"Kirim WA"</strong> yang muncul pada siswa belum lunas saat tanggal jatuh tempo tiba, untuk langsung membuka pesan tagihan otomatis ke nomor orang tua.
               <span class="block mt-1"><strong>Sudah dibayar?</strong> Klik tombol merah <strong>"Belum Lunas"</strong> agar statusnya menjadi <strong>"Lunas"</strong>.</span>
             </div>
           </div>
@@ -1067,7 +1071,7 @@
             <div class="font-semibold text-slate-900">${s.Nama}</div>
             <div class="text-xs text-slate-500">${s.Kelas}</div>
           </td>
-          <td class="px-5 py-3.5 text-slate-600">Tgl ${s.Tgl_SPP} setiap bulan</td>
+          <td class="px-5 py-3.5 text-slate-700 whitespace-nowrap"><b>${tglPanjang(jadwalSpp(s).tanggal)}</b><span class="block text-[11px] text-slate-500">Setiap tanggal ${s.Tgl_SPP}</span></td>
           <td class="px-5 py-3.5 text-slate-600 font-mono text-xs">${s.No_WA}</td>
           <td class="px-5 py-3.5">
             ${belumDitagih(s) ? `<span class="inline-block px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600">Belum ada tagihan</span><span class="block mt-1 text-[11px] text-slate-500 whitespace-nowrap">Tagihan pertama ${tagihanPertama(s).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}</span>` : `<button onclick="toggleStatusSpp('${s.ID_Siswa}')" title="${s.Status_SPP === 'Lunas' ? 'Batalkan status lunas' : 'Tandai sudah bayar'}" class="px-4 py-1.5 rounded-full text-xs font-bold border ${s.Status_SPP === 'Lunas' ? 'bg-emerald-100 text-emerald-700 border-emerald-300' : 'bg-rose-100 text-rose-700 border-rose-300'}">
@@ -1076,7 +1080,7 @@
             <span class="block mt-1 text-[11px] text-slate-500 whitespace-nowrap">${s.Status_SPP === 'Lunas' ? 'Klik untuk membatalkan' : 'Klik jika sudah bayar'}</span>`}
           </td>
           <td class="px-5 py-3.5 text-right">
-            ${belumDitagih(s) ? "-" : `<button onclick="sendWhatsApp('${s.No_WA}', '${s.Nama}', '${s.Tgl_SPP}')" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl shadow-sm transition">
+            ${!jadwalSpp(s).sudahJatuh ? `<span class="text-[11px] text-slate-500 whitespace-nowrap">${s.Status_SPP === "Lunas" ? "Sudah lunas" : "Muncul saat jatuh tempo"}</span>` : `<button onclick="sendWhatsApp('${s.No_WA}', '${s.Nama}', '${s.Tgl_SPP}')" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl shadow-sm transition">
               <i class="fa-brands fa-whatsapp"></i> Kirim WA
             </button>`}
           </td>
@@ -1178,6 +1182,18 @@
       const [y, m, d] = tanggalHariIni().split("-").map(Number);
       return new Date(y, m - 1, d + Math.max(hariPengingat, 0)) < t;
     }
+
+    // Jatuh tempo yang sedang berjalan: berpindah ke bulan depan setelah lunas
+    function jadwalSpp(s) {
+      const [y, m, d] = tanggalHariIni().split("-").map(Number);
+      const lunas = s.Status_SPP === "Lunas";
+      const bulan = m - 1 + (lunas ? 1 : 0);
+      let tanggal = new Date(y, bulan, Math.min(Number(s.Tgl_SPP), new Date(y, bulan + 1, 0).getDate()));
+      const pertama = tagihanPertama(s);
+      if (pertama && tanggal < pertama) tanggal = pertama;
+      return { tanggal, sudahJatuh: !lunas && new Date(y, m - 1, d) >= tanggal };
+    }
+    const tglPanjang = t => t.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
 
     // Siswa belum lunas yang jatuh tempo dalam rentang pengingat (diatur di Pengaturan)
     let hanyaTempo = false;
@@ -1474,6 +1490,7 @@
       const tanya = newStatus === "Lunas" ? `Tandai SPP ${esc(siswa.Nama)} sudah LUNAS?` : `Kembalikan SPP ${esc(siswa.Nama)} menjadi BELUM LUNAS?`;
       if (!await popup(`<b>${tanya}</b>`, ["Batal", newStatus === "Lunas" ? "Ya, sudah bayar" : "Ya, batalkan"], newStatus === "Lunas" ? "#059669" : "#e11d48")) return;
       siswa.Status_SPP = newStatus;
+      siswa.Bulan_Lunas = newStatus === "Lunas" ? tanggalHariIni().slice(0, 7) : "";
       localStorage.setItem("bimbel_asa_siswa", JSON.stringify(siswaList));
       renderAll();
 
