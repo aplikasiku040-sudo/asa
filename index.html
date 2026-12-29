@@ -403,7 +403,7 @@
           <div class="bg-emerald-50 border border-emerald-200/80 rounded-2xl p-4 flex items-start gap-3">
             <i class="fa-brands fa-whatsapp text-2xl text-emerald-600 mt-0.5"></i>
             <div class="text-xs text-emerald-900 leading-relaxed">
-              <strong>Pengingat SPP WhatsApp:</strong> Klik tombol <strong>"Kirim WA"</strong> yang muncul pada siswa belum lunas saat tanggal jatuh tempo tiba, untuk langsung membuka pesan tagihan otomatis ke nomor orang tua.
+              <strong>Pengingat SPP WhatsApp:</strong> Klik tombol <strong>"Kirim WA"</strong> yang muncul pada siswa belum lunas menjelang jatuh tempo (sesuai Pengaturan), untuk langsung membuka pesan tagihan otomatis ke nomor orang tua.
               <span class="block mt-1"><strong>Sudah dibayar?</strong> Klik tombol merah <strong>"Belum Lunas"</strong> agar statusnya menjadi <strong>"Lunas"</strong>.</span>
             </div>
           </div>
@@ -846,7 +846,9 @@
       akun.password.required = false;
       akun.password.autocomplete = "new-password";
       saatKirim(akun, async v => {
-        const d = await api({ action: "gantiAkun", ...v });
+        const tunggu = layarVerifikasi("Menyimpan data...");
+        let d;
+        try { d = await api({ action: "gantiAkun", ...v }); } finally { tunggu.remove(); }
         simpanSesi(d);
         aturAkses();
         tandaiNav();
@@ -859,7 +861,8 @@
       const ingat = hal.querySelector("#f-ingat");
       ingat.hari.value = String(hariPengingat);
       saatKirim(ingat, async v => {
-        await api({ action: "aturPengingat", hari: Number(v.hari) });
+        const tunggu = layarVerifikasi("Menyimpan data...");
+        try { await api({ action: "aturPengingat", hari: Number(v.hari) }); } finally { tunggu.remove(); }
         pakaiPengingat(Number(v.hari));
         renderAll();
         showToast("Pengaturan pengingat disimpan.");
@@ -1080,7 +1083,7 @@
             <span class="block mt-1 text-[11px] text-slate-500 whitespace-nowrap">${s.Status_SPP === 'Lunas' ? 'Klik untuk membatalkan' : 'Klik jika sudah bayar'}</span>`}
           </td>
           <td class="px-5 py-3.5 text-right">
-            ${!jadwalSpp(s).sudahJatuh ? `<span class="text-[11px] text-slate-500 whitespace-nowrap">${s.Status_SPP === "Lunas" ? "Sudah lunas" : "Muncul saat jatuh tempo"}</span>` : `<button onclick="sendWhatsApp('${s.No_WA}', '${s.Nama}', '${s.Tgl_SPP}')" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl shadow-sm transition">
+            ${!jadwalSpp(s).bisaKirim ? `<span class="text-[11px] text-slate-500 whitespace-nowrap">${s.Status_SPP === "Lunas" ? "Sudah lunas" : hariPengingat > 0 ? `Muncul mulai H-${hariPengingat}` : "Muncul saat jatuh tempo"}</span>` : `<button onclick="sendWhatsApp('${s.No_WA}', '${s.Nama}', '${s.Tgl_SPP}')" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl shadow-sm transition">
               <i class="fa-brands fa-whatsapp"></i> Kirim WA
             </button>`}
           </td>
@@ -1191,7 +1194,8 @@
       let tanggal = new Date(y, bulan, Math.min(Number(s.Tgl_SPP), new Date(y, bulan + 1, 0).getDate()));
       const pertama = tagihanPertama(s);
       if (pertama && tanggal < pertama) tanggal = pertama;
-      return { tanggal, sudahJatuh: !lunas && new Date(y, m - 1, d) >= tanggal };
+      // Tombol Kirim WA muncul mengikuti waktu pengingat (H-1, H-2, dst.)
+      return { tanggal, bisaKirim: !lunas && new Date(y, m - 1, d + Math.max(hariPengingat, 0)) >= tanggal };
     }
     const tglPanjang = t => t.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
 
