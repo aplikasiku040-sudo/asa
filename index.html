@@ -59,7 +59,12 @@
     .pg-tebal, .pg-ttd { font-weight: 700; color: #1e1b4b; }
     .pg-ttd { margin-top: 5cqw; border-top: .12cqw solid #64748b; min-height: 2.6cqw; }
     .pg-medali { font-size: 5cqw; color: #d97706; }
-    @media print { body:not(.cetak-qr) #print-certificate-area { padding: 0 !important; border: 0 !important; } body:not(.cetak-qr) .piagam { width: 297mm; height: 209mm; flex: none; } }
+    @media print {
+      /* A4 landscape dengan tepi aman 6mm agar tidak terpotong printer */
+      body:not(.cetak-qr) #print-certificate-area { margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0; box-shadow: none; width: 297mm; height: 209mm; overflow: hidden; }
+      body:not(.cetak-qr) .piagam { width: 283mm; height: 197mm; aspect-ratio: auto; flex: none; }
+      body:not(.cetak-qr) .pg-bingkai { padding-top: 2cqw; padding-bottom: 2cqw; }
+    }
 
     /* Custom Scrollbar */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -83,7 +88,7 @@
         background: white;
         z-index: 9999;
       }
-      @page { size: landscape; margin: 0; }
+      @page { size: A4 landscape; margin: 0; }
     }
     #area-cetak { display: none; }
     @media print {
