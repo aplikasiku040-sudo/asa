@@ -254,25 +254,37 @@
               </div>
             </div>
           </div>
+          <div class="max-w-lg mx-auto mt-4 bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <div class="p-5 border-b border-slate-100 flex items-center justify-between gap-3">
+              <div>
+                <h3 class="font-bold text-slate-900">Sudah absen hari ini</h3>
+                <p id="hari-ini-tanggal" class="text-xs text-slate-500"></p>
+              </div>
+              <span id="hari-ini-jumlah" class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700"></span>
+            </div>
+            <ul id="hari-ini-list" class="divide-y divide-slate-100"></ul>
+          </div>
         </section>
 
         <!-- 4. REKAP ABSENSI -->
         <section id="tab-absensi" class="tab-content hidden space-y-4">
           <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden">
-            <div class="p-5 border-b border-slate-100 flex items-center justify-between">
-              <h3 class="font-bold text-slate-900">Catatan Absensi Lengkap</h3>
-              <span class="text-xs font-medium text-slate-500">Terurut terbaru</span>
+            <div class="p-5 border-b border-slate-100 flex flex-wrap gap-3 items-center justify-between">
+              <h3 class="font-bold text-slate-900">Rekap Kehadiran Siswa</h3>
+              <div class="flex gap-2">
+                <select id="rekap-bulan" onchange="renderRekap()" aria-label="Bulan" class="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white"></select>
+                <select id="rekap-tahun" onchange="renderRekap()" aria-label="Tahun" class="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white"></select>
+              </div>
             </div>
-            <div class="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-              <table class="w-full min-w-[600px] text-left text-sm">
+            <div class="overflow-x-auto w-full">
+              <table class="w-full min-w-[520px] text-left text-sm">
                 <thead class="bg-slate-50 text-slate-600 text-xs uppercase font-semibold">
                   <tr>
-                    <th class="px-5 py-3.5">Tanggal</th>
-                    <th class="px-5 py-3.5">Waktu</th>
-                    <th class="px-5 py-3.5">ID</th>
-                    <th class="px-5 py-3.5">Nama Siswa</th>
-                    <th class="px-5 py-3.5">Program</th>
-                    <th class="px-5 py-3.5">Status</th>
+                    <th class="px-5 py-3.5 ">No</th>
+                    <th class="px-5 py-3.5 ">ID</th>
+                    <th class="px-5 py-3.5 ">Nama Siswa</th>
+                    <th class="px-5 py-3.5 ">Program</th>
+                    <th class="px-5 py-3.5 text-center">Jumlah Hadir</th>
                   </tr>
                 </thead>
                 <tbody id="table-absensi-body" class="divide-y divide-slate-100"></tbody>
@@ -774,27 +786,8 @@
       document.getElementById("manual-absen-select").innerHTML = opts;
       document.getElementById("piagam-siswa-select").innerHTML = opts;
 
-      // Tabel Absensi
-      const absenBody = document.getElementById("table-absensi-body");
-      absenBody.innerHTML = [...absensiList].reverse().map(data => {
-        const s = siswaList.find(x => x.ID_Siswa === data.ID_Siswa);
-        const a = s ? { ...data, Nama: s.Nama, Kelas: s.Kelas } : data;
-        // Rapikan format waktu jika dari Google Sheets berupa ISO string (1899-12-30T...)
-        let waktuTampil = String(a.Waktu || "");
-        if (waktuTampil.includes("T")) {
-          waktuTampil = waktuTampil.split("T")[1].split(".")[0];
-        }
-        return `
-        <tr class="hover:bg-slate-50/70">
-          <td class="px-5 py-3.5 text-slate-600">${String(a.Tanggal).split("T")[0]}</td>
-          <td class="px-5 py-3.5 text-slate-600 font-mono text-xs">${waktuTampil}</td>
-          <td class="px-5 py-3.5 font-mono text-xs text-indigo-600">${a.ID_Siswa}</td>
-          <td class="px-5 py-3.5 font-semibold text-slate-900">${a.Nama}</td>
-          <td class="px-5 py-3.5 text-slate-600">${a.Kelas}</td>
-          <td class="px-5 py-3.5"><span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">${a.Status}</span></td>
-        </tr>
-      `;
-      }).join("") || `<tr><td colspan="6" class="text-center py-8 text-slate-400 text-xs">Belum ada catatan absensi.</td></tr>`;
+      renderRekap();
+      renderHariIni();
 
       // Tabel SPP & WA
       const sppBody = document.getElementById("table-spp-body");
@@ -819,6 +812,59 @@
         </tr>
       `).join("");
     }
+
+    // Data absen dengan nama & program terbaru dari data siswa
+    const absenLengkap = () => absensiList.map(d => {
+      const x = siswaList.find(v => v.ID_Siswa === d.ID_Siswa);
+      return x ? { ...d, Nama: x.Nama, Kelas: x.Kelas } : d;
+    });
+
+    function renderRekap() {
+      const bln = document.getElementById("rekap-bulan"), thn = document.getElementById("rekap-tahun");
+      const kini = tanggalHariIni();
+      if (!bln.options.length) {
+        bln.innerHTML = "Januari Februari Maret April Mei Juni Juli Agustus September Oktober November Desember".split(" ")
+          .map((n, i) => `<option value="${String(i + 1).padStart(2, "0")}">${n}</option>`).join("");
+        bln.value = kini.slice(5, 7);
+      }
+      const pilih = thn.value || kini.slice(0, 4);
+      const tahun = [...new Set([kini.slice(0, 4), ...absensiList.map(a => String(a.Tanggal).slice(0, 4))])].sort().reverse();
+      thn.innerHTML = tahun.map(t => `<option>${esc(t)}</option>`).join("");
+      thn.value = tahun.includes(pilih) ? pilih : kini.slice(0, 4);
+
+      // Satu siswa dihitung satu kali per tanggal
+      const periode = `${thn.value}-${bln.value}`;
+      const data = new Map(siswaList.map(s => [s.ID_Siswa, { ...s, hari: new Set() }]));
+      absenLengkap().forEach(a => {
+        if (a.Status !== "Hadir" || !String(a.Tanggal).startsWith(periode)) return;
+        if (!data.has(a.ID_Siswa)) data.set(a.ID_Siswa, { ...a, hari: new Set() });
+        data.get(a.ID_Siswa).hari.add(String(a.Tanggal).slice(0, 10));
+      });
+      document.getElementById("table-absensi-body").innerHTML = [...data.values()]
+        .sort((a, b) => String(a.Nama).localeCompare(String(b.Nama)))
+        .map((s, i) => `<tr class="hover:bg-slate-50/70">
+          <td class="px-5 py-3.5">${i + 1}</td>
+          <td class="px-5 py-3.5 font-mono text-xs text-indigo-600">${esc(s.ID_Siswa)}</td>
+          <td class="px-5 py-3.5 font-semibold text-slate-900">${esc(s.Nama)}</td>
+          <td class="px-5 py-3.5 text-slate-600">${esc(s.Kelas)}</td>
+          <td class="px-5 py-3.5 text-center font-bold">${s.hari.size}</td>
+        </tr>`).join("") || `<tr><td colspan="5" class="text-center py-8 text-slate-400 text-xs">Belum ada data.</td></tr>`;
+    }
+
+    let tanggalTampil = "";
+    function renderHariIni() {
+      tanggalTampil = tanggalHariIni();
+      const list = absenLengkap().filter(a => String(a.Tanggal).startsWith(tanggalTampil)).reverse();
+      document.getElementById("hari-ini-tanggal").textContent = tglIndo(tanggalTampil);
+      document.getElementById("hari-ini-jumlah").textContent = `${list.length} siswa`;
+      document.getElementById("hari-ini-list").innerHTML = list.map(a => `<li class="px-5 py-3 flex items-center justify-between gap-3 text-left">
+          <div><b class="block text-sm text-slate-900">${esc(a.Nama)}</b><span class="text-xs text-slate-500">${esc(a.Kelas)}</span></div>
+          <span class="font-mono text-xs text-slate-600">${esc(a.Waktu)}</span>
+        </li>`).join("") || `<li class="py-6 text-center text-xs text-slate-400">Belum ada siswa yang absen.</li>`;
+    }
+
+    // Ganti hari saat aplikasi masih terbuka: daftar harian mulai dari kosong
+    setInterval(() => { if (tanggalTampil && tanggalTampil !== tanggalHariIni()) renderAll(); }, 60000);
 
     // Submit Form Siswa Baru
     const terpilih = new Set();
