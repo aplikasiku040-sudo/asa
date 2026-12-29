@@ -373,6 +373,7 @@
             <i class="fa-brands fa-whatsapp text-2xl text-emerald-600 mt-0.5"></i>
             <div class="text-xs text-emerald-900 leading-relaxed">
               <strong>Pengingat SPP WhatsApp:</strong> Klik tombol <strong>"Kirim WA"</strong> pada siswa yang belum lunas atau mendekati tanggal jatuh tempo untuk langsung membuka pesan tagihan otomatis ke nomor orang tua.
+              <span class="block mt-1"><strong>Sudah dibayar?</strong> Klik tombol merah <strong>"Belum Lunas"</strong> agar statusnya menjadi <strong>"Lunas"</strong>.</span>
             </div>
           </div>
 
@@ -1042,9 +1043,10 @@
           <td class="px-5 py-3.5 text-slate-600">Tgl ${s.Tgl_SPP} setiap bulan</td>
           <td class="px-5 py-3.5 text-slate-600 font-mono text-xs">${s.No_WA}</td>
           <td class="px-5 py-3.5">
-            <button onclick="toggleStatusSpp('${s.ID_Siswa}')" class="px-3 py-1 rounded-full text-xs font-semibold transition ${s.Status_SPP === 'Lunas' ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200' : 'bg-rose-100 text-rose-700 hover:bg-rose-200'}">
-              ${s.Status_SPP}
+            <button onclick="toggleStatusSpp('${s.ID_Siswa}')" title="${s.Status_SPP === 'Lunas' ? 'Batalkan status lunas' : 'Tandai sudah bayar'}" class="px-4 py-1.5 rounded-full text-xs font-bold border ${s.Status_SPP === 'Lunas' ? 'bg-emerald-100 text-emerald-700 border-emerald-300' : 'bg-rose-100 text-rose-700 border-rose-300'}">
+              <i class="fa-solid ${s.Status_SPP === 'Lunas' ? 'fa-circle-check' : 'fa-circle-xmark'} mr-1"></i>${s.Status_SPP}
             </button>
+            <span class="block mt-1 text-[11px] text-slate-500 whitespace-nowrap">${s.Status_SPP === 'Lunas' ? 'Klik untuk membatalkan' : 'Klik jika sudah bayar'}</span>
           </td>
           <td class="px-5 py-3.5 text-right">
             <button onclick="sendWhatsApp('${s.No_WA}', '${s.Nama}', '${s.Tgl_SPP}')" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl shadow-sm transition">
@@ -1403,6 +1405,8 @@
       const siswa = siswaList.find(s => s.ID_Siswa === idSiswa);
       if (!siswa) return;
       const newStatus = siswa.Status_SPP === "Lunas" ? "Belum Lunas" : "Lunas";
+      const tanya = newStatus === "Lunas" ? `Tandai SPP ${esc(siswa.Nama)} sudah LUNAS?` : `Kembalikan SPP ${esc(siswa.Nama)} menjadi BELUM LUNAS?`;
+      if (!await popup(`<b>${tanya}</b>`, ["Batal", newStatus === "Lunas" ? "Ya, sudah bayar" : "Ya, batalkan"], newStatus === "Lunas" ? "#059669" : "#e11d48")) return;
       siswa.Status_SPP = newStatus;
       localStorage.setItem("bimbel_asa_siswa", JSON.stringify(siswaList));
       renderAll();
