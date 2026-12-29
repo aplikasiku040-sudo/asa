@@ -1019,7 +1019,7 @@
       const today = tanggalHariIni();
       document.getElementById("stat-total-siswa").textContent = siswaList.length;
       document.getElementById("stat-hadir-today").textContent = absensiList.filter(a => String(a.Tanggal).startsWith(today)).length;
-      document.getElementById("stat-spp-belum").textContent = siswaList.filter(s => s.Status_SPP !== "Lunas").length;
+      document.getElementById("stat-spp-belum").textContent = siswaList.filter(s => s.Status_SPP !== "Lunas" && !belumDitagih(s)).length;
       document.getElementById("stat-total-absen").textContent = absensiList.length;
 
       // Tabel Siswa
@@ -1070,15 +1070,15 @@
           <td class="px-5 py-3.5 text-slate-600">Tgl ${s.Tgl_SPP} setiap bulan</td>
           <td class="px-5 py-3.5 text-slate-600 font-mono text-xs">${s.No_WA}</td>
           <td class="px-5 py-3.5">
-            <button onclick="toggleStatusSpp('${s.ID_Siswa}')" title="${s.Status_SPP === 'Lunas' ? 'Batalkan status lunas' : 'Tandai sudah bayar'}" class="px-4 py-1.5 rounded-full text-xs font-bold border ${s.Status_SPP === 'Lunas' ? 'bg-emerald-100 text-emerald-700 border-emerald-300' : 'bg-rose-100 text-rose-700 border-rose-300'}">
+            ${belumDitagih(s) ? `<span class="inline-block px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600">Belum ada tagihan</span><span class="block mt-1 text-[11px] text-slate-500 whitespace-nowrap">Tagihan pertama ${tagihanPertama(s).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}</span>` : `<button onclick="toggleStatusSpp('${s.ID_Siswa}')" title="${s.Status_SPP === 'Lunas' ? 'Batalkan status lunas' : 'Tandai sudah bayar'}" class="px-4 py-1.5 rounded-full text-xs font-bold border ${s.Status_SPP === 'Lunas' ? 'bg-emerald-100 text-emerald-700 border-emerald-300' : 'bg-rose-100 text-rose-700 border-rose-300'}">
               <i class="fa-solid ${s.Status_SPP === 'Lunas' ? 'fa-circle-check' : 'fa-circle-xmark'} mr-1"></i>${s.Status_SPP}
             </button>
-            <span class="block mt-1 text-[11px] text-slate-500 whitespace-nowrap">${s.Status_SPP === 'Lunas' ? 'Klik untuk membatalkan' : 'Klik jika sudah bayar'}</span>
+            <span class="block mt-1 text-[11px] text-slate-500 whitespace-nowrap">${s.Status_SPP === 'Lunas' ? 'Klik untuk membatalkan' : 'Klik jika sudah bayar'}</span>`}
           </td>
           <td class="px-5 py-3.5 text-right">
-            <button onclick="sendWhatsApp('${s.No_WA}', '${s.Nama}', '${s.Tgl_SPP}')" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl shadow-sm transition">
+            ${belumDitagih(s) ? "-" : `<button onclick="sendWhatsApp('${s.No_WA}', '${s.Nama}', '${s.Tgl_SPP}')" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl shadow-sm transition">
               <i class="fa-brands fa-whatsapp"></i> Kirim WA
-            </button>
+            </button>`}
           </td>
         </tr>
       `).join("");
@@ -1156,6 +1156,29 @@
       gambar();
     }
 
+    // Tagihan baru berlaku setelah siswa genap 1 bulan terdaftar
+    function mulaiTagih(s) {
+      const m = String(s.Tgl_Daftar || "").match(/^(\d{4})-(\d\d)-(\d\d)/);
+      if (!m) return null;
+      const y = +m[1], b = +m[2], h = +m[3];
+      return new Date(y, b, Math.min(h, new Date(y, b + 1, 0).getDate()));
+    }
+    function tagihanPertama(s) {
+      const awal = mulaiTagih(s);
+      if (!awal) return null;
+      const jatuh = geser => {
+        const akhir = new Date(awal.getFullYear(), awal.getMonth() + geser + 1, 0).getDate();
+        return new Date(awal.getFullYear(), awal.getMonth() + geser, Math.min(Number(s.Tgl_SPP), akhir));
+      };
+      return jatuh(0) >= awal ? jatuh(0) : jatuh(1);
+    }
+    function belumDitagih(s) {
+      const t = tagihanPertama(s);
+      if (!t || s.Status_SPP === "Lunas") return false;
+      const [y, m, d] = tanggalHariIni().split("-").map(Number);
+      return new Date(y, m - 1, d + Math.max(hariPengingat, 0)) < t;
+    }
+
     // Siswa belum lunas yang jatuh tempo dalam rentang pengingat (diatur di Pengaturan)
     let hanyaTempo = false;
     let hariPengingat = Number(localStorage.getItem("bimbel_asa_hari_pengingat") ?? 1);
@@ -1175,7 +1198,8 @@
         const akhirBulan = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate();
         siswaList.forEach(s => {
           const lunas = s.Status_SPP === "Lunas" && (!s.Bulan_Lunas || String(s.Bulan_Lunas).slice(0, 7) >= bulan);
-          if (!lunas && Math.min(Number(s.Tgl_SPP), akhirBulan) === t.getDate()) hasil.push({ ...s, kapan, tanggal: t });
+          const awal = mulaiTagih(s);
+          if (!lunas && (!awal || t >= awal) && Math.min(Number(s.Tgl_SPP), akhirBulan) === t.getDate()) hasil.push({ ...s, kapan, tanggal: t });
         });
       });
       return hasil;
