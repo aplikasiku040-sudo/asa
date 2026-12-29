@@ -139,7 +139,7 @@
           <span id="connection-badge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-700 border border-amber-200">
             <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span> Mode Demo
           </span>
-          <button onclick="syncFromSpreadsheet()" title="Sinkronisasi Spreadsheet" class="hidden md:block p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+          <button onclick="syncFromSpreadsheet()" title="Perbarui data" class="hidden md:block p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
             <i class="fa-solid fa-rotate" id="sync-icon"></i>
           </button>
         </div>
@@ -401,7 +401,7 @@
           <button onclick="switchTab('piagam'); bukaMenu(false)" class="flex flex-col items-center gap-2 py-3 rounded-2xl bg-slate-50 text-slate-700 text-[11px] font-semibold"><i class="fa-solid fa-award text-xl text-indigo-700"></i>Cetak Piagam</button>
         </div>
         <div id="menu-bawah" class="flex flex-col gap-2 border-t border-slate-100 pt-3">
-          <button onclick="bukaMenu(false); syncFromSpreadsheet()" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-700 bg-slate-50"><i class="fa-solid fa-rotate w-5 text-center"></i> Sinkronkan data</button>
+          <button onclick="bukaMenu(false); syncFromSpreadsheet()" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-700 bg-slate-50"><i class="fa-solid fa-rotate w-5 text-center"></i> Perbarui data</button>
         </div>
       </div>
     </div>
@@ -526,7 +526,7 @@
     }
     const api = async body => {
       const data = await (await fetchAman(GAS_URL, { body: JSON.stringify(body) })).json();
-      if (data.status !== "success") throw new Error(data.message || "Gagal. Pastikan Apps Script sudah versi 7.");
+      if (data.status !== "success") throw new Error(data.message || "Gagal memproses. Silakan coba lagi.");
       return data;
     };
 
@@ -803,7 +803,7 @@
       const badge = document.getElementById("connection-badge");
       if (GAS_URL) {
         badge.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700 border border-emerald-200";
-        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span> Terhubung Sheets`;
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span> Sistem Online`;
       } else {
         badge.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-700 border border-amber-200";
         badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span> Mode Demo`;
@@ -824,7 +824,7 @@
 
     // Sinkronisasi GET dari Google Apps Script
     async function syncFromSpreadsheet(diam) {
-      if (!GAS_URL) return showToast("URL Web App belum tersedia.", "error");
+      if (!GAS_URL) return showToast("Koneksi ke server belum diatur.", "error");
       const icon = document.getElementById("sync-icon");
       icon.classList.add("fa-spin");
       try {
@@ -844,7 +844,7 @@
           localStorage.setItem("bimbel_asa_siswa", JSON.stringify(siswaList));
           localStorage.setItem("bimbel_asa_absensi", JSON.stringify(absensiList));
           renderAll();
-          if (diam !== true) showToast("Data berhasil disinkronkan dari Spreadsheet!");
+          if (diam !== true) showToast("Data berhasil diperbarui.");
         }
       } catch (e) {
         showToast(sesi ? "Gagal sinkronisasi. Periksa koneksi internet." : e.message, "error");
@@ -995,7 +995,7 @@
       const l = lapisan(`<h3 class="font-bold text-slate-900">Catatan absen</h3><div class="isi-absen text-sm"></div>
         <button type="button" class="semua w-full py-2 rounded-xl bg-rose-600 text-white text-sm font-semibold">Hapus SEMUA absen bulan ini (semua siswa)</button>`);
       const hapus = async (body, pesan, cocok) => {
-        if (!await popup(`<b>${pesan}</b><p style="font-size:14px;color:#64748b;margin-top:8px">Data di spreadsheet ikut terhapus dan tidak bisa dikembalikan dari aplikasi.</p>`, ["Batal", "Hapus"], "#e11d48")) return;
+        if (!await popup(`<b>${pesan}</b><p style="font-size:14px;color:#64748b;margin-top:8px">Data akan dihapus permanen dan tidak bisa dikembalikan.</p>`, ["Batal", "Hapus"], "#e11d48")) return;
         try {
           showToast("Menghapus data...");
           await api({ action: "hapusAbsen", ...body });
@@ -1043,7 +1043,7 @@
 
     async function kirim(body) {
       if (!versiBackend) await syncFromSpreadsheet();
-      if (!(Number(versiBackend) >= 4)) throw new Error("Apps Script belum versi 4. Deploy versi baru, lalu muat ulang.");
+      if (!(Number(versiBackend) >= 4)) throw new Error("Server belum siap. Muat ulang halaman, atau hubungi admin.");
       const data = await (await fetchAman(GAS_URL, { method: "POST", body: JSON.stringify(body) })).json();
       if (data.status !== "success") throw new Error(data.message || "Gagal");
       // Tampilkan hasil langsung, sinkronisasi menyusul di belakang
@@ -1338,7 +1338,7 @@
         const data = await res.json();
         if (data.status === "duplicate") return showNotifAbsen("dobel", "Sudah Absen", pesanDobel);
         if (data.status !== "success") throw new Error(data.message);
-        showToast(`Absen ${siswa.Nama} tersimpan di spreadsheet.`);
+        showToast(`Absen ${siswa.Nama} berhasil disimpan.`);
       } catch (err) {
         absensiList = absensiList.filter(a => a !== catatan);
         simpanLokal();
