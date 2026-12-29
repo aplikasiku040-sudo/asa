@@ -316,7 +316,7 @@
         <!-- 5. SPP & WHATSAPP OTOMATIS -->
         <section id="tab-spp" class="tab-content hidden space-y-4">
           <div id="saring-tempo" class="hidden flex items-center justify-between gap-3 p-3 rounded-2xl bg-amber-50 border border-amber-300 text-sm text-amber-900">
-            <span>Menampilkan siswa yang jatuh tempo hari ini dan besok.</span>
+            <span>Menampilkan siswa yang akan jatuh tempo.</span>
             <button type="button" onclick="hanyaTempo = false; renderAll()" class="font-semibold underline whitespace-nowrap">Tampilkan semua</button>
           </div>
           <div class="bg-emerald-50 border border-emerald-200/80 rounded-2xl p-4 flex items-start gap-3">
@@ -685,12 +685,13 @@
       const kartu = "bg-white p-6 rounded-3xl border border-slate-200/80 shadow-sm";
       const tombolTab = (id, teks) => `<button type="button" data-sub="${id}" class="flex-1 py-2.5 rounded-xl text-sm font-semibold">${teks}</button>`;
       hal.innerHTML = `<div class="max-w-lg mx-auto space-y-4">
-        ${admin ? `<div class="flex gap-1 p-1 bg-slate-200/70 rounded-2xl">${tombolTab("akun", "Akun admin")}${tombolTab("guru", "Akun guru")}</div>` : ""}
+        ${admin ? `<div class="flex gap-1 p-1 bg-slate-200/70 rounded-2xl">${tombolTab("akun", "Akun admin")}${tombolTab("guru", "Akun guru")}${tombolTab("spp", "Pengingat SPP")}</div>` : ""}
         <div data-panel="akun" class="${kartu}">${formHTML("f-akun", "Ubah nama, username, dan password", isian("nama", "Nama lengkap") + isian("username", "Username baru") + isian("passwordLama", "Password lama", "password") + isian("password", "Password baru (kosongkan jika tidak diganti)", "password"), "Simpan")}</div>
         ${admin ? `<div data-panel="guru" class="space-y-4">
           <div class="${kartu}">${formHTML("f-guru", "Tambah guru", isian("nama", "Nama guru") + isian("username", "Username") + isian("password", "Password", "password"), "Tambah")}</div>
           <div class="${kartu}"><h3 class="font-bold text-slate-900 mb-2">Daftar guru</h3><div id="daftar-guru" class="text-sm">Memuat...</div></div>
-        </div>` : ""}
+        </div>
+        <div data-panel="spp" class="${kartu}">${formHTML("f-ingat", "Notifikasi jatuh tempo di Dashboard", `<label class="block text-xs font-semibold text-slate-600">Waktu muncul<select name="hari" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">${[[-1,"Matikan notifikasi"],[0,"Pada hari jatuh tempo"],[1,"Mulai H-1"],[2,"Mulai H-2"],[3,"Mulai H-3"],[5,"Mulai H-5"],[7,"Mulai H-7"]].map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select></label>`, "Simpan")}</div>` : ""}
       </div>`;
 
       const pilihSub = id => {
@@ -720,6 +721,15 @@
         else showToast("Username dan password tersimpan, tetapi nama belum. KODE.gs perlu diperbarui.", "error");
       });
       if (!admin) return;
+
+      const ingat = hal.querySelector("#f-ingat");
+      ingat.hari.value = String(hariPengingat);
+      saatKirim(ingat, async v => {
+        await api({ action: "aturPengingat", hari: Number(v.hari) });
+        pakaiPengingat(Number(v.hari));
+        renderAll();
+        showToast("Pengaturan pengingat disimpan.");
+      });
 
       const f = hal.querySelector("#f-guru");
       f.username.autocomplete = "off"; // cegah browser mengisi akun admin di sini
@@ -816,6 +826,7 @@
           return;
         }
         if (data.status === "success") {
+          pakaiPengingat(data.pengingatHari);
           siswaList = data.siswa || [];
           versiBackend = data.versi;
           absensiList = rapikanAbsensi(data.absensi);
@@ -843,6 +854,7 @@
         const data = await (await fetchAman(GAS_URL, { body: JSON.stringify({ action: "getAll" }) })).json();
         // Abaikan jika selama menunggu ada perubahan di perangkat ini
         if (data.status !== "success" || !sesi || sesi.token !== token || sibukMenyimpan() || JSON.stringify([siswaList, absensiList]) !== sebelum) return;
+        if (pakaiPengingat(data.pengingatHari)) renderAll();
         const siswaBaru = data.siswa || [], absenBaru = rapikanAbsensi(data.absensi);
         if (JSON.stringify([siswaBaru, absenBaru]) === sebelum) return;
         siswaList = siswaBaru;
@@ -906,8 +918,9 @@
       const tempo = daftarTempo();
       const admin = !!sesi && sesi.role === "admin";
       document.getElementById("notif-tempo").classList.toggle("hidden", !admin || !tempo.length);
-      const besok = tempo.filter(s => s.kapan === "besok").length;
-      document.getElementById("notif-tempo-judul").textContent = [besok && `${besok} siswa jatuh tempo SPP besok`, tempo.length - besok && `${tempo.length - besok} siswa jatuh tempo hari ini`].filter(Boolean).join(", ");
+      const jumlah = {};
+      tempo.forEach(s => jumlah[s.kapan] = (jumlah[s.kapan] || 0) + 1);
+      document.getElementById("notif-tempo-judul").textContent = "Jatuh tempo SPP: " + Object.entries(jumlah).map(([kapan, n]) => `${n} siswa ${kapan}`).join(", ");
       document.getElementById("notif-tempo-nama").textContent = tempo.map(s => s.Nama).join(", ");
       document.getElementById("saring-tempo").classList.toggle("hidden", !hanyaTempo);
       const idTempo = new Set(tempo.map(s => s.ID_Siswa));
@@ -1006,12 +1019,20 @@
       gambar();
     }
 
-    // Siswa belum lunas yang jatuh tempo hari ini atau besok
+    // Siswa belum lunas yang jatuh tempo dalam rentang pengingat (diatur di Pengaturan)
     let hanyaTempo = false;
+    let hariPengingat = Number(localStorage.getItem("bimbel_asa_hari_pengingat") ?? 1);
+    function pakaiPengingat(hari) {
+      if (hari === undefined || hari === hariPengingat) return false;
+      hariPengingat = hari;
+      localStorage.setItem("bimbel_asa_hari_pengingat", hari);
+      return true;
+    }
     function daftarTempo() {
       const [y, m, d] = tanggalHariIni().split("-").map(Number);
       const hasil = [];
-      [["hari ini", 0], ["besok", 1]].forEach(([kapan, tambah]) => {
+      Array.from({ length: hariPengingat + 1 }, (_, i) => i).forEach(tambah => {
+        const kapan = tambah === 0 ? "hari ini" : tambah === 1 ? "besok" : `${tambah} hari lagi`;
         const t = new Date(y, m - 1, d + tambah);
         const bulan = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}`;
         const akhirBulan = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate();
