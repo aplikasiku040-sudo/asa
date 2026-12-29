@@ -640,13 +640,27 @@
       document.body.appendChild(l);
       return l;
     }
-    const isian = (name, label, type = "text") => `<label class="block text-xs font-semibold text-slate-600">${label}<input name="${name}" type="${type}" required class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"></label>`;
+    const isian = (name, label, type = "text") => {
+      const input = `<input name="${name}" type="${type}" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm ${type === "password" ? "pr-11" : ""}">`;
+      const mata = `<button type="button" data-lihat aria-label="Lihat password" class="absolute inset-y-0 right-0 px-3 text-slate-500"><i class="fa-solid fa-eye"></i></button>`;
+      return `<label class="block text-xs font-semibold text-slate-600">${label}<span class="relative block mt-1">${input}${type === "password" ? mata : ""}</span></label>`;
+    };
+    // Ikon mata: tampilkan atau sembunyikan password
+    document.addEventListener("click", e => {
+      const b = e.target.closest("[data-lihat]");
+      if (!b) return;
+      const input = b.parentElement.querySelector("input");
+      const lihat = input.type === "password";
+      input.type = lihat ? "text" : "password";
+      b.firstElementChild.className = `fa-solid ${lihat ? "fa-eye-slash" : "fa-eye"}`;
+      b.setAttribute("aria-label", lihat ? "Sembunyikan password" : "Lihat password");
+    });
     const formHTML = (id, judul, isi, tombol) => `<form id="${id}" class="space-y-3"><h3 class="font-bold text-slate-900">${judul}</h3>${isi}<button class="w-full py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold">${tombol}</button></form>`;
 
     function saatKirim(form, aksi) {
       form.onsubmit = async e => {
         e.preventDefault();
-        const b = form.querySelector("button");
+        const b = form.querySelector("button:not([type=button])"); // lewati tombol ikon mata
         b.disabled = true;
         try { await aksi(Object.fromEntries(new FormData(form))); }
         catch (err) { showToast(err.message, "error"); }
