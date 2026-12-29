@@ -29,6 +29,11 @@
     #nav-hp.tamu > div { flex: none; gap: 72px; }
     #nav-hp.tamu .hanya-login { display: none; }
 
+    /* Warna menu aktif di HP */
+    #nav-hp button.aktif:not([data-tab="scan"]) { background: #4f46e5; color: #fff; min-width: 64px; }
+    #nav-hp button.aktif[data-tab="scan"] { background: #f59e0b; color: #fff; box-shadow: 0 0 0 3px #fde68a; }
+    #menu-hp button.aktif, #menu-hp button.aktif i { background-color: #4f46e5; color: #fff; }
+
     /* Custom Scrollbar */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #f1f5f9; }
@@ -408,7 +413,7 @@
         </button>
       </div>
       <div class="flex-1 flex justify-around">
-        <button onclick="bukaMenu()" class="hanya-login flex flex-col items-center gap-1 p-2 rounded-xl text-slate-400">
+        <button id="nav-menu" onclick="bukaMenu()" class="hanya-login flex flex-col items-center gap-1 p-2 rounded-xl text-slate-400">
           <i class="fa-solid fa-bars text-lg"></i><span class="text-[10px] font-semibold">Menu</span>
         </button>
         <button id="nav-akun" class="flex flex-col items-center gap-1 p-2 rounded-xl"></button>
@@ -552,7 +557,18 @@
     function bukaMenu(buka) {
       const menu = document.getElementById("menu-hp");
       menu.classList.toggle("hidden", !(buka ?? menu.classList.contains("hidden")));
+      tandaiNav();
     }
+
+    let tabAktif = "dashboard";
+    function tandaiNav() {
+      const terbuka = !document.getElementById("menu-hp").classList.contains("hidden");
+      document.querySelectorAll("#nav-hp [data-tab]").forEach(b => b.classList.toggle("aktif", !terbuka && b.dataset.tab === tabAktif));
+      // Halaman yang dibuka lewat Menu menandai tombol Menu
+      document.getElementById("nav-menu").classList.toggle("aktif", terbuka || !["dashboard", "scan"].includes(tabAktif));
+      document.querySelectorAll('#menu-hp [onclick^="switchTab("]').forEach(b => b.classList.toggle("aktif", b.getAttribute("onclick").split("'")[1] === tabAktif));
+    }
+    window.addEventListener("DOMContentLoaded", tandaiNav);
 
     // Pengaturan & status Sheets: di sidebar (PC), di header (HP, karena sidebar disembunyikan)
     const layarLebar = window.matchMedia("(min-width: 768px)");
@@ -722,6 +738,8 @@
           : "nav-btn-mobile flex flex-col items-center gap-1 p-2 rounded-xl text-slate-400";
       });
 
+      tabAktif = tabId;
+      tandaiNav();
       if (tabId !== "scan") stopQRScanner();
       if (tabId === "piagam") updatePiagamPreview();
     }
