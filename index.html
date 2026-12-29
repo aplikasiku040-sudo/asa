@@ -136,8 +136,8 @@
         </div>
 
         <div class="flex items-center gap-2 sm:gap-3 shrink-0">
-          <span id="connection-badge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-700 border border-amber-200">
-            <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span> Mode Demo
+          <span id="connection-badge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700 border border-emerald-200">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Sistem Online
           </span>
           <button onclick="syncFromSpreadsheet()" title="Perbarui data" class="hidden md:block p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
             <i class="fa-solid fa-rotate" id="sync-icon"></i>
@@ -432,33 +432,13 @@
   <script>
     // State Data
     const GAS_URL = "https://script.google.com/macros/s/AKfycbzlglVyuFitF7dqJerd8G512TIeB1t79SodOZVkGNpxMFPzEjhSBoT6hxj9K9qpv6H4nQ/exec";
-    let siswaList = JSON.parse(localStorage.getItem("bimbel_asa_siswa")) || [
-      {
-        ID_Siswa: "ASA-1001",
-        Nama: "Alya Putri Rahma",
-        Kelas: "6 SD - Matematika",
-        No_WA: "6281234567890",
-        Tgl_SPP: 10,
-        Status_SPP: "Belum Lunas",
-        URL_Foto: "https://placehold.co/200x200/312e81/fbbf24?text=Alya"
-      },
-      {
-        ID_Siswa: "ASA-1002",
-        Nama: "Rizky Pratama",
-        Kelas: "9 SMP - Bahasa Inggris",
-        No_WA: "6289876543210",
-        Tgl_SPP: 5,
-        Status_SPP: "Lunas",
-        URL_Foto: "https://placehold.co/200x200/065f46/ffffff?text=Rizky"
-      }
-    ];
+    let siswaList = JSON.parse(localStorage.getItem("bimbel_asa_siswa")) || [];
     let absensiList = JSON.parse(localStorage.getItem("bimbel_asa_absensi")) || [];
     let html5QrCode = null;
 
     // Inisialisasi saat halaman dimuat
     window.addEventListener("DOMContentLoaded", () => {
       document.getElementById("cert-tanggal").textContent = new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
-      updateConnectionBadge();
       el("input-daftar").value = tanggalHariIni();
       absensiList = rapikanAbsensi(absensiList);
       renderAll();
@@ -796,18 +776,6 @@
       tandaiNav();
       if (tabId !== "scan") stopQRScanner();
       if (tabId === "piagam") updatePiagamPreview();
-    }
-
-    // Update Badge Status Koneksi
-    function updateConnectionBadge() {
-      const badge = document.getElementById("connection-badge");
-      if (GAS_URL) {
-        badge.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700 border border-emerald-200";
-        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span> Sistem Online`;
-      } else {
-        badge.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-700 border border-amber-200";
-        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span> Mode Demo`;
-      }
     }
 
     // Samakan tanggal & jam dengan yang tampil di spreadsheet (WIB)
