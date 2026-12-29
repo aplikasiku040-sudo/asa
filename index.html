@@ -150,6 +150,11 @@
 
         <!-- 1. DASHBOARD -->
         <section id="tab-dashboard" class="tab-content space-y-6">
+          <button id="notif-tempo" type="button" onclick="bukaTempo()" class="hidden w-full flex items-center gap-4 p-4 rounded-2xl bg-amber-50 border border-amber-300 text-left hover:bg-amber-100">
+            <span class="w-11 h-11 shrink-0 rounded-full bg-amber-400 text-white flex items-center justify-center text-lg"><i class="fa-solid fa-bell"></i></span>
+            <span class="flex-1"><b id="notif-tempo-judul" class="block text-sm text-amber-900"></b><span id="notif-tempo-nama" class="block text-xs text-amber-800"></span></span>
+            <i class="fa-solid fa-chevron-right text-amber-700"></i>
+          </button>
           <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <div class="bg-white p-5 rounded-2xl border border-slate-200/70 shadow-sm">
               <div class="flex items-center justify-between mb-3">
@@ -310,6 +315,10 @@
 
         <!-- 5. SPP & WHATSAPP OTOMATIS -->
         <section id="tab-spp" class="tab-content hidden space-y-4">
+          <div id="saring-tempo" class="hidden flex items-center justify-between gap-3 p-3 rounded-2xl bg-amber-50 border border-amber-300 text-sm text-amber-900">
+            <span>Menampilkan siswa yang jatuh tempo hari ini dan besok.</span>
+            <button type="button" onclick="hanyaTempo = false; renderAll()" class="font-semibold underline whitespace-nowrap">Tampilkan semua</button>
+          </div>
           <div class="bg-emerald-50 border border-emerald-200/80 rounded-2xl p-4 flex items-start gap-3">
             <i class="fa-brands fa-whatsapp text-2xl text-emerald-600 mt-0.5"></i>
             <div class="text-xs text-emerald-900 leading-relaxed">
@@ -772,6 +781,7 @@
           : "nav-btn-mobile flex flex-col items-center gap-1 p-2 rounded-xl text-slate-400";
       });
 
+      if (tabId !== "spp" && hanyaTempo) { hanyaTempo = false; renderAll(); }
       tabAktif = tabId;
       tandaiNav();
       if (tabId !== "scan") stopQRScanner();
@@ -893,7 +903,16 @@
 
       // Tabel SPP & WA
       const sppBody = document.getElementById("table-spp-body");
-      sppBody.innerHTML = siswaList.map(s => `
+      const tempo = daftarTempo();
+      const admin = !!sesi && sesi.role === "admin";
+      document.getElementById("notif-tempo").classList.toggle("hidden", !admin || !tempo.length);
+      const besok = tempo.filter(s => s.kapan === "besok").length;
+      document.getElementById("notif-tempo-judul").textContent = [besok && `${besok} siswa jatuh tempo SPP besok`, tempo.length - besok && `${tempo.length - besok} siswa jatuh tempo hari ini`].filter(Boolean).join(", ");
+      document.getElementById("notif-tempo-nama").textContent = tempo.map(s => s.Nama).join(", ");
+      document.getElementById("saring-tempo").classList.toggle("hidden", !hanyaTempo);
+      const idTempo = new Set(tempo.map(s => s.ID_Siswa));
+
+      sppBody.innerHTML = siswaList.filter(s => !hanyaTempo || idTempo.has(s.ID_Siswa)).map(s => `
         <tr class="hover:bg-slate-50/70">
           <td class="px-5 py-3.5">
             <div class="font-semibold text-slate-900">${s.Nama}</div>
@@ -985,6 +1004,29 @@
       };
       l.querySelector(".semua").onclick = () => hapus({ periode }, `Hapus semua absen semua siswa pada ${periode.split("-").reverse().join("-")}?`, a => String(a.Tanggal).startsWith(periode));
       gambar();
+    }
+
+    // Siswa belum lunas yang jatuh tempo hari ini atau besok
+    let hanyaTempo = false;
+    function daftarTempo() {
+      const [y, m, d] = tanggalHariIni().split("-").map(Number);
+      const hasil = [];
+      [["hari ini", 0], ["besok", 1]].forEach(([kapan, tambah]) => {
+        const t = new Date(y, m - 1, d + tambah);
+        const bulan = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}`;
+        const akhirBulan = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate();
+        siswaList.forEach(s => {
+          const lunas = s.Status_SPP === "Lunas" && (!s.Bulan_Lunas || String(s.Bulan_Lunas).slice(0, 7) >= bulan);
+          if (!lunas && Math.min(Number(s.Tgl_SPP), akhirBulan) === t.getDate()) hasil.push({ ...s, kapan });
+        });
+      });
+      return hasil;
+    }
+
+    function bukaTempo() {
+      hanyaTempo = true;
+      renderAll();
+      switchTab("spp");
     }
 
     let tanggalTampil = "";
