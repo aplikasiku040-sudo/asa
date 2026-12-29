@@ -386,7 +386,6 @@
         </div>
         <div id="menu-bawah" class="flex flex-col gap-2 border-t border-slate-100 pt-3">
           <button onclick="bukaMenu(false); syncFromSpreadsheet()" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-700 bg-slate-50"><i class="fa-solid fa-rotate w-5 text-center"></i> Sinkronkan data</button>
-          <button id="menu-keluar" onclick="bukaMenu(false); konfirmasiKeluar()" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-rose-600 bg-rose-50"><i class="fa-solid fa-right-from-bracket w-5 text-center"></i> Keluar</button>
         </div>
       </div>
     </div>
@@ -398,15 +397,16 @@
           <i class="fa-solid fa-chart-pie text-lg"></i><span class="text-[10px] font-semibold">Home</span>
         </button>
       </div>
-      <div class="flex-1 flex justify-center">
+      <div class="w-16 shrink-0 flex justify-center">
         <button onclick="switchTab('scan'); bukaMenu(false)" aria-label="Scan absen" class="nav-btn-mobile flex flex-col items-center justify-center -mt-6 w-14 h-14 rounded-full bg-indigo-950 text-amber-400 shadow-lg border-4 border-white" data-tab="scan">
           <i class="fa-solid fa-qrcode text-xl"></i>
         </button>
       </div>
-      <div class="flex-1 flex justify-center">
+      <div class="flex-1 flex justify-around">
         <button onclick="bukaMenu()" class="flex flex-col items-center gap-1 p-2 rounded-xl text-slate-400">
           <i class="fa-solid fa-bars text-lg"></i><span class="text-[10px] font-semibold">Menu</span>
         </button>
+        <button id="nav-akun" class="flex flex-col items-center gap-1 p-2 rounded-xl"></button>
       </div>
     </nav>
 
@@ -534,9 +534,12 @@
             <span class="leading-tight"><b class="block text-sm text-slate-900 truncate max-w-[72px] sm:max-w-[140px]">${nama}</b><span class="block text-xs text-slate-500">${sesi.role === "admin" ? "Admin" : "Guru"}</span></span>
           </div>` + `<span class="hidden md:inline-block">${t("konfirmasiKeluar()", "fa-right-from-bracket", "Keluar")}</span>`;
       } else {
-        bar.innerHTML = t("bukaLogin()", "fa-lock", "Login").replace("hidden sm:inline", "inline");
+        bar.innerHTML = `<span class="hidden md:inline-block">${t("bukaLogin()", "fa-lock", "Login")}</span>`;
       }
-      document.getElementById("menu-keluar").style.display = sesi ? "" : "none";
+      const akun = document.getElementById("nav-akun");
+      akun.className = `flex flex-col items-center gap-1 p-2 rounded-xl ${sesi ? "text-rose-600" : "text-indigo-700"}`;
+      akun.innerHTML = `<i class="fa-solid ${sesi ? "fa-right-from-bracket" : "fa-right-to-bracket"} text-lg"></i><span class="text-[10px] font-semibold">${sesi ? "Keluar" : "Login"}</span>`;
+      akun.onclick = () => { bukaMenu(false); sesi ? konfirmasiKeluar() : bukaLogin(); };
       tataMenu();
     }
 
