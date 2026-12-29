@@ -1038,7 +1038,7 @@
         const akhirBulan = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate();
         siswaList.forEach(s => {
           const lunas = s.Status_SPP === "Lunas" && (!s.Bulan_Lunas || String(s.Bulan_Lunas).slice(0, 7) >= bulan);
-          if (!lunas && Math.min(Number(s.Tgl_SPP), akhirBulan) === t.getDate()) hasil.push({ ...s, kapan });
+          if (!lunas && Math.min(Number(s.Tgl_SPP), akhirBulan) === t.getDate()) hasil.push({ ...s, kapan, tanggal: t });
         });
       });
       return hasil;
@@ -1272,9 +1272,20 @@
     }
 
     // Kirim Pengingat WA Otomatis
+    // Tanggal jatuh tempo lengkap, mis. "29 Desember 2026"
+    function tanggalTagihan(nama, tglSpp) {
+      const dekat = daftarTempo().find(s => s.Nama === nama && String(s.Tgl_SPP) === String(tglSpp));
+      let t = dekat && dekat.tanggal;
+      if (!t) {
+        const [y, m] = tanggalHariIni().split("-").map(Number);
+        t = new Date(y, m - 1, Math.min(Number(tglSpp), new Date(y, m, 0).getDate()));
+      }
+      return `${t.getDate()} ${"Januari Februari Maret April Mei Juni Juli Agustus September Oktober November Desember".split(" ")[t.getMonth()]} ${t.getFullYear()}`;
+    }
+
     function sendWhatsApp(noWa, nama, tglSpp) {
       const cleanNo = String(noWa).replace(/\D/g, "").replace(/^0/, "62").replace(/^8/, "628");
-      const pesan = `Assalamu'alaikum Bapak/Ibu Orang Tua dari *${nama}*.\n\nKami dari *Bimbel ASA* ingin menginformasikan pengingat pembayaran SPP bulanan yang jatuh tempo setiap tanggal *${tglSpp}*.\n\nTerima kasih atas perhatian dan kerja samanya. 🙏`;
+      const pesan = `Assalamu'alaikum Bapak/Ibu Orang Tua dari *${nama}*.\n\nKami dari *Bimbel ASA* ingin menginformasikan pengingat pembayaran SPP bulanan yang jatuh tempo pada tanggal *${tanggalTagihan(nama, tglSpp)}*.\n\nTerima kasih atas perhatian dan kerja samanya.`;
       const url = `https://wa.me/${cleanNo}?text=${encodeURIComponent(pesan)}`;
       window.open(url, "_blank");
     }
