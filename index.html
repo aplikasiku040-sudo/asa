@@ -77,6 +77,11 @@
       .kartu-qr img { width: 42mm; margin: 2mm auto; display: block; }
     }
   </style>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#1e1b4b">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="Bimbel ASA">
 </head>
 <body class="text-slate-800 antialiased w-full">
 
@@ -1507,6 +1512,29 @@
       }
       document.getElementById("cert-predikat").textContent = document.getElementById("piagam-predikat").value;
     }
+  </script>
+  <!-- PWA: tombol pasang aplikasi -->
+  <div id="pasang-app" class="hidden fixed z-[60] right-3 bottom-24 md:bottom-4 items-center gap-1 rounded-full bg-amber-400 text-indigo-950 shadow-lg pl-4 pr-2 py-2 text-sm font-bold">
+    <button type="button" id="btn-pasang"><i class="fa-solid fa-download mr-2"></i>Pasang Aplikasi</button>
+    <button type="button" id="btn-pasang-tutup" aria-label="Tutup" class="w-7 h-7"><i class="fa-solid fa-xmark"></i></button>
+  </div>
+  <script>
+    if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js"));
+    (() => {
+      const kotak = document.getElementById("pasang-app");
+      const tampil = ya => { kotak.classList.toggle("hidden", !ya); kotak.classList.toggle("flex", ya); };
+      let ajakan = null;
+      window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); ajakan = e; tampil(true); });
+      window.addEventListener("appinstalled", () => tampil(false));
+      document.getElementById("btn-pasang").onclick = async () => {
+        if (!ajakan) return;
+        ajakan.prompt();
+        await ajakan.userChoice;
+        ajakan = null;
+        tampil(false);
+      };
+      document.getElementById("btn-pasang-tutup").onclick = () => tampil(false);
+    })();
   </script>
 </body>
 </html>
