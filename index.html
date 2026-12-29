@@ -36,6 +36,14 @@
 
     #btn-atur.aktif { background: #4f46e5; color: #fff; }
 
+    /* Kartu sambutan */
+    .sambutan { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(15,23,42,.6); }
+    .sambutan-kartu { width: 100%; max-width: 340px; background: #fff; border-radius: 28px; overflow: hidden; text-align: center; animation: muncul .45s cubic-bezier(.2,1.4,.4,1); }
+    .sambutan-atas { height: 96px; position: relative; }
+    .sambutan-ikon { position: absolute; left: 50%; bottom: -40px; transform: translateX(-50%); width: 80px; height: 80px; border-radius: 50%; background: #fff; color: #312e81; font-size: 34px; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 20px rgba(0,0,0,.18); }
+    @keyframes muncul { from { opacity: 0; transform: scale(.7) translateY(30px); } to { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) { .sambutan-kartu { animation: none; } }
+
     /* Custom Scrollbar */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #f1f5f9; }
@@ -612,7 +620,35 @@
     layarLebar.addEventListener("change", tataMenu);
 
     async function konfirmasiKeluar() {
-      if (await popup(`<b>Yakin ingin keluar?</b><p style="font-size:14px;color:#64748b;margin-top:8px">Anda harus login lagi untuk mengelola data.</p>`, ["Batal", "Ya, keluar"], "#e11d48")) keluar();
+      if (await popup(`<b>Yakin ingin keluar?</b><p style="font-size:14px;color:#64748b;margin-top:8px">Anda harus login lagi untuk mengelola data.</p>`, ["Batal", "Ya, keluar"], "#e11d48")) {
+        const nama = sesi ? sesi.nama || sesi.username : "";
+        const role = sesi ? sesi.role : "";
+        keluar();
+        kartuSambutan(false, nama, role);
+      }
+    }
+
+    // Kartu sambutan di tengah layar setelah login & logout
+    function kartuSambutan(masuk, nama, role) {
+      const jam = new Date().getHours();
+      const waktu = jam < 11 ? "pagi" : jam < 15 ? "siang" : jam < 18 ? "sore" : "malam";
+      const k = document.createElement("div");
+      k.setAttribute("role", "status");
+      k.className = "sambutan";
+      k.innerHTML = `<div class="sambutan-kartu">
+        <div class="sambutan-atas" style="background:linear-gradient(135deg,${masuk ? "#4f46e5,#312e81" : "#f59e0b,#ea580c"})">
+          <span class="sambutan-ikon"><i class="fa-solid ${masuk ? "fa-graduation-cap" : "fa-hand"}"></i></span>
+        </div>
+        <div style="padding:52px 24px 24px">
+          <p style="font-size:14px;color:#64748b">${masuk ? `Selamat ${waktu}` : "Sampai jumpa"}</p>
+          <p style="font-size:24px;font-weight:800;color:#0f172a;overflow-wrap:anywhere">${esc(nama)}</p>
+          <p style="font-size:14px;color:#475569;margin-top:8px">${masuk ? `Selamat datang di <b>Bimbel ASA</b>. Anda masuk sebagai ${role === "admin" ? "Admin" : "Guru"}.` : "Anda sudah keluar dengan aman. Terima kasih atas dedikasinya hari ini."}</p>
+          <button type="button" style="margin-top:18px;width:100%;padding:10px;border-radius:14px;background:${masuk ? "#4f46e5" : "#ea580c"};color:#fff;font-weight:700;font-size:14px">${masuk ? "Mulai" : "Tutup"}</button>
+        </div></div>`;
+      const tutup = () => k.remove();
+      k.onclick = e => { if (e.target === k || e.target.closest("button")) tutup(); };
+      document.body.appendChild(k);
+      setTimeout(tutup, 4000);
     }
 
     // Layar tunggu saat akun diperiksa
@@ -640,7 +676,7 @@
       aturAkses();
       switchTab("dashboard");
       renderAll();
-      syncFromSpreadsheet();
+      syncFromSpreadsheet(true);
     }
 
     function lapisan(isi) {
@@ -693,7 +729,7 @@
           simpanSesi(await api({ action: "login", ...v }));
           l.remove();
           aturAkses();
-          showToast(`Berhasil login sebagai ${sesi.role === "admin" ? "Admin" : "Guru"} (${sesi.username})`);
+          kartuSambutan(true, sesi.nama || sesi.username, sesi.role);
           syncFromSpreadsheet(true); // data dimuat di belakang layar
         } finally {
           tunggu.remove();
