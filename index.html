@@ -299,6 +299,7 @@
                     <th class="px-5 py-3.5 ">Nama Siswa</th>
                     <th class="px-5 py-3.5 ">Program</th>
                     <th class="px-5 py-3.5 text-center">Jumlah Hadir</th>
+                    <th id="rekap-th-aksi" class="px-5 py-3.5 text-center">Aksi</th>
                   </tr>
                 </thead>
                 <tbody id="table-absensi-body" class="divide-y divide-slate-100"></tbody>
@@ -965,6 +966,9 @@
       thn.innerHTML = tahun.map(t => `<option>${esc(t)}</option>`).join("");
       thn.value = tahun.includes(pilih) ? pilih : kini.slice(0, 4);
 
+      const admin = !!sesi && sesi.role === "admin";
+      document.getElementById("rekap-th-aksi").style.display = admin ? "" : "none";
+
       // Satu siswa dihitung satu kali per tanggal
       const periode = `${thn.value}-${bln.value}`;
       const data = new Map(siswaList.map(s => [s.ID_Siswa, { ...s, hari: new Set() }]));
@@ -981,7 +985,38 @@
           <td class="px-5 py-3.5 font-semibold text-slate-900">${esc(s.Nama)}</td>
           <td class="px-5 py-3.5 text-slate-600">${esc(s.Kelas)}</td>
           <td class="px-5 py-3.5 text-center font-bold">${s.hari.size}</td>
-        </tr>`).join("") || `<tr><td colspan="5" class="text-center py-8 text-slate-400 text-xs">Belum ada data.</td></tr>`;
+          ${admin ? `<td class="px-5 py-3.5 text-center">${s.hari.size ? `<button type="button" data-id="${esc(s.ID_Siswa)}" onclick="kelolaAbsen(this.dataset.id)" class="text-rose-600 font-semibold">Hapus</button>` : "-"}</td>` : ""}
+        </tr>`).join("") || `<tr><td colspan="6" class="text-center py-8 text-slate-400 text-xs">Belum ada data.</td></tr>`;
+    }
+
+    // Admin: daftar catatan absen satu siswa pada bulan yang dipilih, bisa dihapus
+    function kelolaAbsen(id) {
+      const periode = `${el("rekap-tahun").value}-${el("rekap-bulan").value}`;
+      const l = lapisan(`<h3 class="font-bold text-slate-900">Catatan absen</h3><div class="isi-absen text-sm"></div>
+        <button type="button" class="semua w-full py-2 rounded-xl bg-rose-600 text-white text-sm font-semibold">Hapus SEMUA absen bulan ini (semua siswa)</button>`);
+      const hapus = async (body, pesan, cocok) => {
+        if (!await popup(`<b>${pesan}</b><p style="font-size:14px;color:#64748b;margin-top:8px">Data di spreadsheet ikut terhapus dan tidak bisa dikembalikan dari aplikasi.</p>`, ["Batal", "Hapus"], "#e11d48")) return;
+        try {
+          showToast("Menghapus data...");
+          await api({ action: "hapusAbsen", ...body });
+          absensiList = absensiList.filter(a => !cocok(a));
+          localStorage.setItem("bimbel_asa_absensi", JSON.stringify(absensiList));
+          renderAll();
+          gambar();
+          showToast("Catatan absen dihapus.");
+        } catch (err) { showToast(err.message, "error"); }
+      };
+      const gambar = () => {
+        const list = absenLengkap().filter(a => a.ID_Siswa === id && String(a.Tanggal).startsWith(periode));
+        const kotak = l.querySelector(".isi-absen");
+        kotak.innerHTML = list.map(a => `<div class="flex justify-between gap-3 py-2 border-b border-slate-100"><span>${esc(a.Nama)}<span class="block text-xs text-slate-500">${esc(tglIndo(a.Tanggal))} ${esc(a.Waktu)}</span></span><button type="button" data-tgl="${esc(String(a.Tanggal).slice(0, 10))}" class="text-rose-600 font-semibold">Hapus</button></div>`).join("") || "Tidak ada catatan.";
+        kotak.querySelectorAll("[data-tgl]").forEach(b => b.onclick = () => {
+          const tanggal = b.dataset.tgl;
+          hapus({ idSiswa: id, tanggal }, `Hapus absen tanggal ${tglIndo(tanggal)}?`, a => a.ID_Siswa === id && String(a.Tanggal).startsWith(tanggal));
+        });
+      };
+      l.querySelector(".semua").onclick = () => hapus({ periode }, `Hapus semua absen semua siswa pada ${periode.split("-").reverse().join("-")}?`, a => String(a.Tanggal).startsWith(periode));
+      gambar();
     }
 
     let tanggalTampil = "";
