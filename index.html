@@ -86,11 +86,15 @@
     #tab-dashboard > :nth-child(3) { animation-delay: .16s; }
     #tab-dashboard > :nth-child(4) { animation-delay: .24s; }
     @keyframes naik { from { opacity: 0; transform: translateY(16px); } }
-    .lonceng { display: inline-block; transform-origin: 50% 0; animation: goyang 1.8s ease-in-out infinite; }
-    @keyframes goyang { 0%, 50%, 100% { transform: rotate(0); } 5%, 15%, 25% { transform: rotate(22deg); } 10%, 20%, 30% { transform: rotate(-22deg); } 35% { transform: rotate(8deg); } 40% { transform: rotate(-6deg); } }
+    /* Lonceng tetap bergoyang walau "efek animasi" Windows/HP dimatikan */
+    .lonceng { display: inline-block; transform-origin: 50% 0; animation: goyang-lonceng 1.2s ease-in-out infinite; }
+    #notif-tempo > span:first-child { animation: denyut 1.2s ease-out infinite; }
+    @keyframes goyang-lonceng { 0%, 100% { transform: rotate(0); } 15% { transform: rotate(30deg); } 30% { transform: rotate(-26deg); } 45% { transform: rotate(20deg); } 60% { transform: rotate(-14deg); } 75% { transform: rotate(7deg); } }
+    @keyframes denyut { from { box-shadow: 0 0 0 0 rgba(251,191,36,.7); } to { box-shadow: 0 0 0 14px rgba(251,191,36,0); } }
+    @keyframes goyang { 0%, 50%, 100% { transform: rotate(0); } 10%, 30% { transform: rotate(18deg); } 20%, 40% { transform: rotate(-12deg); } }
     .lambai { display: inline-block; transform-origin: 70% 80%; animation: goyang 2.4s ease-in-out infinite; }
     #dash-bar { width: 0; background: linear-gradient(90deg, #10b981, #4f46e5); transition: width .8s ease; }
-    @media (prefers-reduced-motion: reduce) { #tab-dashboard > *, .lonceng, .lambai { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { #tab-dashboard > *, .lambai { animation: none; } }
 
     /* Custom Scrollbar */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
