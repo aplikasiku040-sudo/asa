@@ -66,6 +66,20 @@
       body:not(.cetak-qr) .pg-bingkai { padding-top: 2cqw; padding-bottom: 2cqw; }
     }
 
+    /* Efek hover kartu & tombol (perangkat dengan mouse) */
+    button, .tab-content .rounded-3xl, .tab-content .rounded-2xl { transition: translate .2s, scale .15s, box-shadow .2s, filter .2s, border-color .2s; }
+    @media (hover: hover) {
+      button:not(:disabled):not([data-lihat]):hover { translate: 0 -2px; filter: brightness(1.07); box-shadow: 0 8px 18px rgba(49,46,129,.28); }
+      aside button:not(:disabled):hover { translate: 4px 0; }
+      .tab-content .rounded-3xl:not(#print-certificate-area):hover,
+      .tab-content div.rounded-2xl:not(#print-certificate-area):not(#area-kamera):not(#qr-reader):hover { translate: 0 -4px; box-shadow: 0 16px 32px rgba(49,46,129,.16); border-color: #a5b4fc; }
+      tbody tr { transition: background-color .15s; }
+      tbody tr:hover { background-color: #eef2ff; }
+    }
+    /* Umpan balik saat disentuh di HP */
+    button:not(:disabled):not([data-lihat]):active { scale: .96; }
+    @media (prefers-reduced-motion: reduce) { button, .tab-content * { transition: none !important; translate: none !important; } }
+
     /* Custom Scrollbar */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #f1f5f9; }
