@@ -117,7 +117,8 @@
             <i class="fa-solid fa-graduation-cap"></i>
           </div>
           <div class="min-w-0">
-            <h2 id="page-title" class="text-lg sm:text-xl font-bold text-slate-900 truncate">Dashboard</h2>
+            <p class="md:hidden text-base font-bold leading-tight text-slate-900 whitespace-nowrap">Bimbel ASA</p>
+            <h2 id="page-title" class="text-xs md:text-xl md:font-bold text-slate-500 md:text-slate-900 truncate">Dashboard</h2>
             <p class="text-xs text-slate-500 hidden sm:block">Sistem Pencatatan Kegiatan & Absensi Bimbel ASA</p>
           </div>
         </div>
@@ -126,7 +127,7 @@
           <span id="connection-badge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-700 border border-amber-200">
             <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span> Mode Demo
           </span>
-          <button onclick="syncFromSpreadsheet()" title="Sinkronisasi Spreadsheet" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+          <button onclick="syncFromSpreadsheet()" title="Sinkronisasi Spreadsheet" class="hidden md:block p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
             <i class="fa-solid fa-rotate" id="sync-icon"></i>
           </button>
         </div>
@@ -372,27 +373,41 @@
       </div>
     </main>
 
+    <!-- MENU HP -->
+    <div id="menu-hp" class="hidden md:hidden fixed inset-0 z-40 bg-slate-900/50 flex items-end" onclick="if (event.target === this) bukaMenu(false)">
+      <div class="w-full bg-white rounded-t-3xl p-5 pb-28 max-h-[85vh] overflow-y-auto space-y-3">
+        <div class="grid grid-cols-3 gap-2">
+          <button onclick="switchTab('dashboard'); bukaMenu(false)" class="flex flex-col items-center gap-2 py-3 rounded-2xl bg-slate-50 text-slate-700 text-[11px] font-semibold"><i class="fa-solid fa-chart-pie text-xl text-indigo-700"></i>Dashboard</button>
+          <button onclick="switchTab('siswa'); bukaMenu(false)" class="flex flex-col items-center gap-2 py-3 rounded-2xl bg-slate-50 text-slate-700 text-[11px] font-semibold"><i class="fa-solid fa-users text-xl text-indigo-700"></i>Data Siswa</button>
+          <button onclick="switchTab('scan'); bukaMenu(false)" class="flex flex-col items-center gap-2 py-3 rounded-2xl bg-slate-50 text-slate-700 text-[11px] font-semibold"><i class="fa-solid fa-qrcode text-xl text-indigo-700"></i>Scan Absen</button>
+          <button onclick="switchTab('absensi'); bukaMenu(false)" class="flex flex-col items-center gap-2 py-3 rounded-2xl bg-slate-50 text-slate-700 text-[11px] font-semibold"><i class="fa-solid fa-clipboard-list text-xl text-indigo-700"></i>Rekap Absensi</button>
+          <button onclick="switchTab('spp'); bukaMenu(false)" class="flex flex-col items-center gap-2 py-3 rounded-2xl bg-slate-50 text-slate-700 text-[11px] font-semibold"><i class="fa-brands fa-whatsapp text-xl text-indigo-700"></i>SPP & WA</button>
+          <button onclick="switchTab('piagam'); bukaMenu(false)" class="flex flex-col items-center gap-2 py-3 rounded-2xl bg-slate-50 text-slate-700 text-[11px] font-semibold"><i class="fa-solid fa-award text-xl text-indigo-700"></i>Cetak Piagam</button>
+        </div>
+        <div id="menu-bawah" class="flex flex-col gap-2 border-t border-slate-100 pt-3">
+          <button onclick="bukaMenu(false); syncFromSpreadsheet()" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-700 bg-slate-50"><i class="fa-solid fa-rotate w-5 text-center"></i> Sinkronkan data</button>
+          <button id="menu-keluar" onclick="bukaMenu(false); konfirmasiKeluar()" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-rose-600 bg-rose-50"><i class="fa-solid fa-right-from-bracket w-5 text-center"></i> Keluar</button>
+        </div>
+      </div>
+    </div>
+
     <!-- NAVIGASI BAWAH (HP / Mobile) -->
-    <nav class="md:hidden fixed bottom-0 left-0 right-0 w-full bg-white/95 backdrop-blur-md border-t border-slate-200 z-50 flex items-center justify-around px-2 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-4px_20px_rgba(0,0,0,0.06)]">
-      <button onclick="switchTab('dashboard')" class="nav-btn-mobile flex flex-col items-center gap-1 p-2 rounded-xl text-indigo-700" data-tab="dashboard">
-        <i class="fa-solid fa-chart-pie text-lg"></i>
-        <span class="text-[10px] font-semibold">Home</span>
-      </button>
-      <button onclick="switchTab('siswa')" class="nav-btn-mobile flex flex-col items-center gap-1 p-2 rounded-xl text-slate-400" data-tab="siswa">
-        <i class="fa-solid fa-users text-lg"></i>
-        <span class="text-[10px] font-semibold">Siswa</span>
-      </button>
-      <button onclick="switchTab('scan')" class="nav-btn-mobile flex flex-col items-center justify-center -mt-6 w-14 h-14 rounded-full bg-indigo-950 text-amber-400 shadow-lg border-4 border-white" data-tab="scan">
-        <i class="fa-solid fa-qrcode text-xl"></i>
-      </button>
-      <button onclick="switchTab('spp')" class="nav-btn-mobile flex flex-col items-center gap-1 p-2 rounded-xl text-slate-400" data-tab="spp">
-        <i class="fa-brands fa-whatsapp text-lg"></i>
-        <span class="text-[10px] font-semibold">SPP WA</span>
-      </button>
-      <button onclick="switchTab('piagam')" class="nav-btn-mobile flex flex-col items-center gap-1 p-2 rounded-xl text-slate-400" data-tab="piagam">
-        <i class="fa-solid fa-award text-lg"></i>
-        <span class="text-[10px] font-semibold">Piagam</span>
-      </button>
+    <nav class="md:hidden fixed bottom-0 left-0 right-0 w-full bg-white/95 backdrop-blur-md border-t border-slate-200 z-50 flex items-center px-2 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-4px_20px_rgba(0,0,0,0.06)]">
+      <div class="flex-1 flex justify-center">
+        <button onclick="switchTab('dashboard'); bukaMenu(false)" class="nav-btn-mobile flex flex-col items-center gap-1 p-2 rounded-xl text-indigo-700" data-tab="dashboard">
+          <i class="fa-solid fa-chart-pie text-lg"></i><span class="text-[10px] font-semibold">Home</span>
+        </button>
+      </div>
+      <div class="flex-1 flex justify-center">
+        <button onclick="switchTab('scan'); bukaMenu(false)" aria-label="Scan absen" class="nav-btn-mobile flex flex-col items-center justify-center -mt-6 w-14 h-14 rounded-full bg-indigo-950 text-amber-400 shadow-lg border-4 border-white" data-tab="scan">
+          <i class="fa-solid fa-qrcode text-xl"></i>
+        </button>
+      </div>
+      <div class="flex-1 flex justify-center">
+        <button onclick="bukaMenu()" class="flex flex-col items-center gap-1 p-2 rounded-xl text-slate-400">
+          <i class="fa-solid fa-bars text-lg"></i><span class="text-[10px] font-semibold">Menu</span>
+        </button>
+      </div>
     </nav>
 
   </div>
@@ -517,11 +532,17 @@
         bar.innerHTML = `<div class="flex items-center gap-2 min-w-0" title="Login sebagai ${nama}">
             <span class="w-9 h-9 shrink-0 rounded-full bg-amber-400 text-indigo-950 font-bold flex items-center justify-center">${esc(String(sesi.username).charAt(0).toUpperCase())}</span>
             <span class="leading-tight"><b class="block text-sm text-slate-900 truncate max-w-[72px] sm:max-w-[140px]">${nama}</b><span class="block text-xs text-slate-500">${sesi.role === "admin" ? "Admin" : "Guru"}</span></span>
-          </div>` + t("konfirmasiKeluar()", "fa-right-from-bracket", "Keluar");
+          </div>` + `<span class="hidden md:inline-block">${t("konfirmasiKeluar()", "fa-right-from-bracket", "Keluar")}</span>`;
       } else {
-        bar.innerHTML = t("bukaLogin()", "fa-lock", "Login");
+        bar.innerHTML = t("bukaLogin()", "fa-lock", "Login").replace("hidden sm:inline", "inline");
       }
+      document.getElementById("menu-keluar").style.display = sesi ? "" : "none";
       tataMenu();
+    }
+
+    function bukaMenu(buka) {
+      const menu = document.getElementById("menu-hp");
+      menu.classList.toggle("hidden", !(buka ?? menu.classList.contains("hidden")));
     }
 
     // Pengaturan & status Sheets: di sidebar (PC), di header (HP, karena sidebar disembunyikan)
@@ -534,16 +555,16 @@
         atur = document.createElement("button");
         atur.id = "btn-atur";
         atur.title = "Pengaturan";
-        atur.onclick = () => bukaPengaturan();
+        atur.onclick = () => { bukaMenu(false); bukaPengaturan(); };
       }
       const pc = layarLebar.matches;
       atur.className = pc
         ? "w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-indigo-200 hover:bg-indigo-900 hover:text-white transition-all"
-        : "px-3 py-2 rounded-xl text-sm bg-indigo-600 text-white";
-      atur.innerHTML = `<i class="fa-solid fa-gear w-5 text-center"></i>${pc ? " Pengaturan" : ""}`;
+        : "w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-700 bg-slate-50";
+      atur.innerHTML = `<i class="fa-solid fa-gear w-5 text-center"></i> Pengaturan`;
       atur.style.display = sesi ? "" : "none";
       if (pc) document.getElementById("side-bawah").append(atur, badge);
-      else { bar.before(badge); bar.prepend(atur); }
+      else document.getElementById("menu-bawah").prepend(badge, atur);
     }
     layarLebar.addEventListener("change", tataMenu);
 
