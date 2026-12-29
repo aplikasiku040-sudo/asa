@@ -21,7 +21,7 @@
       font-family: 'Inter', sans-serif;
       background-color: #f8fafc;
       max-width: 100%;
-      overflow-x: hidden;
+      overflow-x: clip; /* "hidden" membuat bar atas ikut tergulung */
       overscroll-behavior-x: none;
     }
     /* Custom Scrollbar */
@@ -58,7 +58,7 @@
     }
   </style>
 </head>
-<body class="text-slate-800 antialiased overflow-x-hidden w-full">
+<body class="text-slate-800 antialiased w-full">
 
   <!-- Toast / Message Box Pengganti Alert -->
   <div id="toast" class="fixed top-5 right-5 z-[100] hidden transform transition-all duration-300 translate-y-[-20px] opacity-0">
