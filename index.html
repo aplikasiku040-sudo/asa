@@ -37,12 +37,30 @@
     #btn-atur.aktif { background: #4f46e5; color: #fff; }
 
     /* Kartu sambutan */
-    .sambutan { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(15,23,42,.6); }
-    .sambutan-kartu { width: 100%; max-width: 340px; background: #fff; border-radius: 28px; overflow: hidden; text-align: center; animation: muncul .45s cubic-bezier(.2,1.4,.4,1); }
-    .sambutan-atas { height: 96px; position: relative; }
-    .sambutan-ikon { position: absolute; left: 50%; bottom: -40px; transform: translateX(-50%); width: 80px; height: 80px; border-radius: 50%; background: #fff; color: #312e81; font-size: 34px; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 20px rgba(0,0,0,.18); }
-    @keyframes muncul { from { opacity: 0; transform: scale(.7) translateY(30px); } to { opacity: 1; transform: none; } }
-    @media (prefers-reduced-motion: reduce) { .sambutan-kartu { animation: none; } }
+    .sambutan { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(15,23,42,.65); overflow: hidden; }
+    .sambutan-kartu { position: relative; width: 100%; max-width: 360px; background: #fff; border-radius: 28px; overflow: hidden; text-align: center; box-shadow: 0 30px 60px rgba(0,0,0,.35); animation: muncul .6s cubic-bezier(.2,1.5,.4,1) backwards; }
+    .sambutan-atas { height: 130px; position: relative; background-size: 200% 200% !important; animation: warna-jalan 3s ease infinite alternate; }
+    .sambutan-ikon { position: absolute; left: 50%; bottom: -42px; margin-left: -44px; width: 88px; height: 88px; border-radius: 50%; background: #fff; color: #312e81; font-size: 36px; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 20px rgba(0,0,0,.18); animation: lompat 1.6s ease-in-out infinite; }
+    .cincin { position: absolute; inset: -6px; border-radius: 50%; border: 4px dashed #fbbf24; animation: putar 6s linear infinite; }
+    .goyang-ikon { animation: ayun 1.6s ease-in-out infinite; }
+    .hiasan { position: absolute; color: rgba(255,255,255,.85); font-size: 18px; animation: melayang 2.4s ease-in-out infinite; }
+    .konfeti { position: absolute; top: -16px; height: 12px; animation: jatuh linear infinite; }
+    .sambutan-isi > * { animation: naik .5s ease-out backwards; }
+    .sambutan-isi > :nth-child(1) { animation-delay: .2s; }
+    .sambutan-isi > :nth-child(2) { animation-delay: .35s; }
+    .sambutan-isi > :nth-child(3) { animation-delay: .5s; }
+    .sambutan-isi > :nth-child(4) { animation-delay: .65s; }
+    .kilau { position: relative; overflow: hidden; }
+    .kilau::after { content: ""; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent); animation: kilap 2s infinite; }
+    .sisa-waktu { height: 5px; background: linear-gradient(90deg, #fbbf24, #f472b6, #4f46e5); transform-origin: left; animation: habis 6s linear forwards; }
+    @keyframes muncul { from { opacity: 0; transform: scale(.6) translateY(50px); } }
+    @keyframes warna-jalan { from { background-position: 0 0; } to { background-position: 100% 100%; } }
+    @keyframes lompat { 50% { transform: translateY(-8px); } }
+    @keyframes ayun { 0%, 100% { transform: rotate(-12deg); } 50% { transform: rotate(12deg); } }
+    @keyframes melayang { 50% { transform: translateY(-10px) rotate(18deg) scale(1.2); } }
+    @keyframes jatuh { to { transform: translateY(105vh) rotate(720deg); } }
+    @keyframes kilap { to { left: 130%; } }
+    @keyframes habis { to { transform: scaleX(0); } }
 
     /* Piagam: semua ukuran memakai cqw agar sama di layar, HP, dan cetak */
     .piagam { container-type: inline-size; width: 100%; aspect-ratio: 297/210; padding: 1.2%; box-sizing: border-box; background: linear-gradient(135deg,#1e1b4b,#4338ca 50%,#1e1b4b); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -729,20 +747,25 @@
       const k = document.createElement("div");
       k.setAttribute("role", "status");
       k.className = "sambutan";
-      k.innerHTML = `<div class="sambutan-kartu">
+      const warna = ["#fbbf24", "#f472b6", "#34d399", "#60a5fa", "#a78bfa", "#fb7185"];
+      const konfeti = Array.from({ length: 60 }, (_, i) => `<i class="konfeti" style="left:${Math.random() * 100}%;background:${warna[i % 6]};width:${6 + Math.random() * 6}px;border-radius:${i % 3 ? "2px" : "50%"};animation-delay:${-Math.random() * 4}s;animation-duration:${2.5 + Math.random() * 2.5}s"></i>`).join("");
+      const ikon = masuk ? ["fa-star", "fa-book-open", "fa-pencil", "fa-star", "fa-lightbulb", "fa-award"] : ["fa-heart", "fa-star", "fa-moon", "fa-heart", "fa-mug-hot", "fa-star"];
+      const hiasan = ikon.map((n, i) => `<i class="fa-solid ${n} hiasan" style="left:${[8, 82, 20, 68, 6, 86][i]}%;top:${[14, 12, 62, 64, 44, 46][i]}%;animation-delay:${i * -.5}s"></i>`).join("");
+      k.innerHTML = `${konfeti}<div class="sambutan-kartu">
         <div class="sambutan-atas" style="background:linear-gradient(135deg,${masuk ? "#4f46e5,#312e81" : "#f59e0b,#ea580c"})">
-          <span class="sambutan-ikon"><i class="fa-solid ${masuk ? "fa-graduation-cap" : "fa-hand"}"></i></span>
+          ${hiasan}
+          <span class="sambutan-ikon"><span class="cincin"></span><i class="fa-solid ${masuk ? "fa-graduation-cap" : "fa-hand"} goyang-ikon"></i></span>
         </div>
-        <div style="padding:52px 24px 24px">
+        <div class="sambutan-isi" style="padding:56px 24px 24px">
           <p style="font-size:14px;color:#64748b">${masuk ? `Selamat ${waktu}` : "Sampai jumpa"}</p>
           <p style="font-size:24px;font-weight:800;color:#0f172a;overflow-wrap:anywhere">${esc(nama)}</p>
           <p style="font-size:14px;color:#475569;margin-top:8px">${masuk ? `Selamat datang di <b>Bimbel ASA</b>. Anda masuk sebagai ${role === "admin" ? "Admin" : "Guru"}.` : "Anda sudah keluar dengan aman. Terima kasih atas dedikasinya hari ini."}</p>
-          <button type="button" style="margin-top:18px;width:100%;padding:10px;border-radius:14px;background:${masuk ? "#4f46e5" : "#ea580c"};color:#fff;font-weight:700;font-size:14px">${masuk ? "Mulai" : "Tutup"}</button>
-        </div></div>`;
+          <button type="button" class="kilau" style="margin-top:18px;width:100%;padding:10px;border-radius:14px;background:${masuk ? "#4f46e5" : "#ea580c"};color:#fff;font-weight:700;font-size:14px">${masuk ? "Mulai" : "Tutup"}</button>
+        </div><div class="sisa-waktu"></div></div>`;
       const tutup = () => k.remove();
       k.onclick = e => { if (e.target === k || e.target.closest("button")) tutup(); };
       document.body.appendChild(k);
-      setTimeout(tutup, 4000);
+      setTimeout(tutup, 6000);
     }
 
     // Layar tunggu saat akun diperiksa
