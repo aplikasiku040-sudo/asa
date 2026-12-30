@@ -974,6 +974,20 @@
     }
 
     // Sinkronisasi GET dari Google Apps Script
+    // Sebelum login: tampilkan angka terakhir seketika, diperbarui setelah server menjawab
+    function ringkasanTersimpan() {
+      const r = JSON.parse(localStorage.getItem("bimbel_asa_ringkasan") || "null") || {};
+      if (r.hari !== tanggalHariIni()) r.hadir = undefined; // hadir kemarin tidak berlaku
+      return r;
+    }
+    function tampilRingkasan() {
+      const r = ringkasanTersimpan();
+      const isi = (id, v) => document.getElementById(id).textContent = v ?? "…";
+      isi("stat-total-siswa", r.siswa);
+      isi("stat-hadir-today", r.hadir);
+      ["stat-spp-belum", "stat-total-absen"].forEach(id => document.getElementById(id).innerHTML = '<i class="fa-solid fa-lock text-xl text-slate-300" title="Login untuk melihat"></i>');
+    }
+
     function terapkanData(data) {
       pakaiPengingat(data.pengingatHari);
       siswaList = data.siswa || [];
@@ -1000,8 +1014,9 @@
           : await (await fetch(GAS_URL)).json();
         if (!sesi) {
           // Sebelum login hanya angka ringkasan untuk beranda
-          document.getElementById("stat-total-siswa").textContent = data.totalSiswa ?? "-";
-          document.getElementById("stat-hadir-today").textContent = data.hadirHariIni ?? "-";
+          if (data.totalSiswa !== undefined) localStorage.setItem("bimbel_asa_ringkasan", JSON.stringify({ hari: tanggalHariIni(), siswa: data.totalSiswa, hadir: data.hadirHariIni }));
+          tampilRingkasan();
+          hidupkanDashboard();
           return;
         }
         if (data.status === "success") {
@@ -1059,6 +1074,8 @@
       document.getElementById("stat-hadir-today").textContent = absensiList.filter(a => String(a.Tanggal).startsWith(today)).length;
       document.getElementById("stat-spp-belum").textContent = siswaList.filter(s => s.Status_SPP !== "Lunas" && !belumDitagih(s)).length;
       document.getElementById("stat-total-absen").textContent = absensiList.length;
+      if (!sesi) tampilRingkasan();
+      else if (siswaList.length) localStorage.setItem("bimbel_asa_ringkasan", JSON.stringify({ hari: today, siswa: siswaList.length, hadir: absensiList.filter(x => String(x.Tanggal).startsWith(today)).length }));
 
       // Tabel Siswa
       const container = document.getElementById("list-siswa-container");
@@ -1294,6 +1311,14 @@
       el("dash-jam").textContent = [jam, kini.getMinutes(), kini.getSeconds()].map(n => String(n).padStart(2, "0")).join(":");
       const hariIni = tanggalHariIni();
       const hadir = new Set(absensiList.filter(a => String(a.Tanggal).startsWith(hariIni)).map(a => a.ID_Siswa)).size;
+      const umum = sesi ? null : ringkasanTersimpan();
+      if (umum) {
+        const n = umum.siswa, h = umum.hadir;
+        const p = n && h !== undefined ? Math.min(100, Math.round(h / n * 100)) : 0;
+        el("dash-persen").textContent = n === undefined || h === undefined ? "Memuat..." : `${h} dari ${n} siswa (${p}%)`;
+        el("dash-bar").style.width = p + "%";
+        return;
+      }
       const total = siswaList.length, persen = total ? Math.min(100, Math.round(hadir / total * 100)) : 0;
       el("dash-persen").textContent = `${hadir} dari ${total} siswa (${persen}%)`;
       el("dash-bar").style.width = persen + "%";
