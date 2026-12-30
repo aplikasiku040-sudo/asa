@@ -1063,7 +1063,6 @@
 
       // Dropdown Manual Absen & Piagam
       const opts = siswaList.map(s => `<option value="${s.ID_Siswa}">${s.Nama} (${s.Kelas})</option>`).join("");
-      document.getElementById("manual-absen-select").innerHTML = opts;
       document.getElementById("piagam-siswa-select").innerHTML = opts;
 
       renderRekap();
@@ -1248,6 +1247,15 @@
     function renderHariIni() {
       tanggalTampil = tanggalHariIni();
       const list = absenLengkap().filter(a => String(a.Tanggal).startsWith(tanggalTampil)).reverse();
+      // Pilihan absen manual: hanya siswa yang belum absen hari ini
+      const sudah = new Set(list.map(a => a.ID_Siswa));
+      const belum = siswaList.filter(x => !sudah.has(x.ID_Siswa));
+      const pilih = document.getElementById("manual-absen-select");
+      const lama = pilih.value;
+      pilih.innerHTML = belum.map(x => `<option value="${esc(x.ID_Siswa)}">${esc(x.Nama)} (${esc(x.Kelas)})</option>`).join("")
+        || `<option value="">${siswaList.length ? "Semua siswa sudah absen" : "Belum ada data siswa"}</option>`;
+      if (belum.some(x => x.ID_Siswa === lama)) pilih.value = lama;
+      pilih.disabled = !belum.length;
       document.getElementById("hari-ini-tanggal").textContent = tglIndo(tanggalTampil);
       document.getElementById("hari-ini-jumlah").textContent = `${list.length} siswa`;
       document.getElementById("hari-ini-list").innerHTML = list.map(a => `<li class="px-5 py-3 flex items-center justify-between gap-3 text-left">
