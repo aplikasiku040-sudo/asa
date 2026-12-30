@@ -100,6 +100,11 @@
     i.fa-spin, div.animate-spin { animation-name: putar !important; animation-duration: .9s !important; animation-timing-function: linear !important; animation-iteration-count: infinite !important; animation-delay: 0s !important; }
     @keyframes putar { to { transform: rotate(360deg); } }
 
+    /* Penanda memuat data */
+    body.memuat [id^="stat-"] { font-size: 0; }
+    body.memuat [id^="stat-"]::after { content: "…"; font-size: 1.875rem; color: #94a3b8; }
+    body.memuat::after { content: "Memuat data..."; position: fixed; top: 92px; left: 50%; transform: translateX(-50%); z-index: 60; background: #1e1b4b; color: #fff; font-size: 13px; font-weight: 600; padding: 8px 18px; border-radius: 999px; box-shadow: 0 8px 20px rgba(0,0,0,.2); }
+
     /* Custom Scrollbar */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #f1f5f9; }
@@ -815,11 +820,13 @@
       saatKirim(l.querySelector("form"), async v => {
         const tunggu = layarVerifikasi();
         try {
-          simpanSesi(await api({ action: "login", ...v }));
+          const d = await api({ action: "login", ...v });
+          simpanSesi(d);
           l.remove();
           aturAkses();
           kartuSambutan(true, sesi.nama || sesi.username, sesi.role);
-          syncFromSpreadsheet(true); // data dimuat di belakang layar
+          if (d.awal && d.awal.status === "success") terapkanData(d.awal);
+          else syncFromSpreadsheet(true); // cadangan: ambil di belakang layar
         } finally {
           tunggu.remove();
         }
@@ -967,10 +974,26 @@
     }
 
     // Sinkronisasi GET dari Google Apps Script
+    function terapkanData(data) {
+      pakaiPengingat(data.pengingatHari);
+      siswaList = data.siswa || [];
+      versiBackend = data.versi;
+      absensiList = rapikanAbsensi(data.absensi);
+      localStorage.setItem("bimbel_asa_siswa", JSON.stringify(siswaList));
+      localStorage.setItem("bimbel_asa_absensi", JSON.stringify(absensiList));
+      renderAll();
+    }
+
+    // Penanda saat data pertama kali diambil (belum ada data di perangkat)
+    function tandaMemuat(ya) {
+      document.body.classList.toggle("memuat", ya);
+    }
+
     async function syncFromSpreadsheet(diam) {
       if (!GAS_URL) return showToast("Koneksi ke server belum diatur.", "error");
       const icon = document.getElementById("sync-icon");
       icon.classList.add("fa-spin");
+      if (sesi && !siswaList.length) tandaMemuat(true);
       try {
         const data = sesi
           ? await (await fetchAman(GAS_URL, { body: JSON.stringify({ action: "getAll" }) })).json()
@@ -982,19 +1005,14 @@
           return;
         }
         if (data.status === "success") {
-          pakaiPengingat(data.pengingatHari);
-          siswaList = data.siswa || [];
-          versiBackend = data.versi;
-          absensiList = rapikanAbsensi(data.absensi);
-          localStorage.setItem("bimbel_asa_siswa", JSON.stringify(siswaList));
-          localStorage.setItem("bimbel_asa_absensi", JSON.stringify(absensiList));
-          renderAll();
+          terapkanData(data);
           if (diam !== true) showToast("Data berhasil diperbarui.");
         }
       } catch (e) {
         showToast(sesi ? "Gagal sinkronisasi. Periksa koneksi internet." : e.message, "error");
       } finally {
         icon.classList.remove("fa-spin");
+        tandaMemuat(false);
       }
     }
 
