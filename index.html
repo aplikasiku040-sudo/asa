@@ -1906,5 +1906,88 @@
       document.getElementById("btn-pasang-tutup").onclick = () => tampil(false);
     })();
   </script>
+  <!-- Keterangan tombol saat disentuh kursor -->
+  <div id="tip" role="tooltip"></div>
+  <style>
+    #tip { position: fixed; z-index: 10001; max-width: 240px; padding: 8px 12px; border-radius: 10px; background: #0f172a; color: #fff; font-size: 12px; line-height: 1.45; box-shadow: 0 10px 24px rgba(0,0,0,.25); pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .15s; }
+    #tip.tampil { opacity: 1; visibility: visible; }
+  </style>
+  <script>
+    (() => {
+      if (!matchMedia("(hover: hover)").matches) return;
+      // Dicocokkan dengan aksi, id, atau tulisan tombol; urutan menentukan
+      const ATURAN = [
+        [/tambahSiswa|Tambah siswa/i, "Menambah satu siswa: isi formulir, lalu Simpan. Kartu QR dibuat otomatis."],
+        [/bukaUpload/, "Menambah banyak siswa: download template, isi di Excel, pilih file, lalu Upload."],
+        [/terpilih/i, "Centang siswa di tabel, lalu klik untuk mencetak kartu QR mereka saja."],
+        [/Cetak semua QR/i, "Mencetak kartu QR seluruh siswa sekaligus."],
+        [/unduh|Download template/i, "Mengunduh file Excel kosong untuk diisi data siswa."],
+        [/\bkirim\b.*Upload/, "Menyimpan semua baris yang valid dari file Excel."],
+        [/cetakPiagam/, "Mencetak piagam atau menyimpannya sebagai PDF (A4 landscape)."],
+        [/waOrtu/, "Membuka chat WhatsApp dengan orang tua siswa ini."],
+        [/sendWhatsApp/, "Membuka WhatsApp berisi pesan tagihan untuk orang tua. Tekan kirim di WhatsApp."],
+        [/toggleStatusSpp/, "Ubah status SPP: klik jika sudah bayar, klik lagi untuk membatalkan."],
+        [/bukaTempo|notif-tempo/, "Melihat siswa yang SPP-nya akan atau sudah jatuh tempo."],
+        [/kelolaAbsen/, "Melihat catatan absen siswa ini dan menghapus yang salah."],
+        [/semua.*Hapus SEMUA/i, "Menghapus absen semua siswa pada bulan yang dipilih. Tidak bisa dibatalkan."],
+        [/startQRScanner|btn-scan/, "Membuka kamera, lalu arahkan ke kartu QR siswa."],
+        [/stopQRScanner/, "Mematikan kamera."],
+        [/Manual.*Hadir|\|Hadir$/i, "Mencatat hadir untuk siswa yang dipilih, tanpa scan."],
+        [/lihatDetail|btn-detail/, "Menampilkan atau menutup daftar siswa yang sudah absen hari ini."],
+        [/syncFromSpreadsheet|Perbarui data/, "Mengambil data terbaru dari server."],
+        [/konfirmasiKeluar|Keluar$/, "Keluar dari akun. Akan diminta konfirmasi dulu."],
+        [/bukaLogin|Login$/, "Masuk sebagai Admin atau Guru."],
+        [/bukaPengaturan|btn-atur|Pengaturan$/, "Mengatur akun, akun guru, dan pengingat SPP."],
+        [/data-sub="akun"/, "Ubah nama, username, dan password Anda."],
+        [/data-sub="guru"/, "Menambah, mengubah, dan menghapus akun guru."],
+        [/data-sub="spp"/, "Mengatur kapan pengingat jatuh tempo muncul."],
+        [/data-edit/, "Mengubah nama, username, atau password guru."],
+        [/data-u=/, "Menghapus akun guru ini."],
+        [/data-tgl/, "Menghapus catatan absen tanggal ini."],
+        [/data-lihat/, "Menampilkan atau menyembunyikan password."],
+        [/hanyaTempo/, "Kembali menampilkan semua siswa."],
+        [/switchTab\('dashboard'\)/, "Ringkasan jumlah siswa, kehadiran, dan SPP."],
+        [/switchTab\('siswa'\)/, "Data siswa: tambah, ubah, hapus, dan cetak kartu QR."],
+        [/switchTab\('scan'\)/, "Absensi dengan scan QR atau pilih nama."],
+        [/switchTab\('absensi'\)/, "Rekap jumlah hadir tiap siswa per bulan."],
+        [/switchTab\('spp'\)/, "Status SPP dan pengingat WhatsApp ke orang tua."],
+        [/switchTab\('piagam'\)/, "Membuat dan mencetak piagam siswa."],
+        [/\|Edit$/, "Mengubah data siswa ini, termasuk foto."],
+        [/\|Hapus$/, "Menghapus data ini. Akan diminta konfirmasi."],
+        [/Masuk$/, "Memeriksa username dan password, lalu masuk."],
+        [/Simpan/, "Menyimpan perubahan."],
+        [/data-tutup|Tutup|Batal/, "Menutup tanpa menyimpan."]
+      ];
+      const tip = document.getElementById("tip");
+      let aktif = null;
+      const tutup = () => { tip.classList.remove("tampil"); aktif = null; };
+
+      function keterangan(b) {
+        if (b.title) { b.dataset.asal = b.title; b.removeAttribute("title"); } // cegah keterangan ganda
+        const atribut = [...b.attributes].map(a => `${a.name}="${a.value}"`).join(" ");
+        const teks = b.textContent.trim().replace(/\s+/g, " ");
+        const kunci = `${atribut}|${teks}`;
+        const cocok = ATURAN.find(([pola]) => pola.test(kunci));
+        return cocok ? cocok[1] : b.dataset.asal || b.getAttribute("aria-label") || teks;
+      }
+
+      document.addEventListener("mouseover", e => {
+        const b = e.target.closest("button");
+        if (b === aktif) return;
+        tutup();
+        if (!b) return;
+        const isi = keterangan(b);
+        if (!isi) return;
+        aktif = b;
+        tip.textContent = isi;
+        const r = b.getBoundingClientRect(), t = tip.getBoundingClientRect();
+        tip.style.left = Math.max(8, Math.min(r.left + r.width / 2 - t.width / 2, innerWidth - t.width - 8)) + "px";
+        tip.style.top = (r.bottom + t.height + 10 < innerHeight ? r.bottom + 8 : r.top - t.height - 8) + "px";
+        tip.classList.add("tampil");
+      });
+      ["click", "scroll", "keydown"].forEach(n => document.addEventListener(n, tutup, true));
+      document.documentElement.addEventListener("mouseleave", tutup);
+    })();
+  </script>
 </body>
 </html>
