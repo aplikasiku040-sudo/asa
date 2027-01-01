@@ -123,6 +123,9 @@
     body.memuat [id^="stat-"]::after { content: "…"; font-size: 1.875rem; color: #94a3b8; }
     body.memuat::after { content: "Memuat data..."; position: fixed; top: 92px; left: 50%; transform: translateX(-50%); z-index: 60; background: #1e1b4b; color: #fff; font-size: 13px; font-weight: 600; padding: 8px 18px; border-radius: 999px; box-shadow: 0 8px 20px rgba(0,0,0,.2); }
 
+    #side-akun b { color: #fff; max-width: 150px; }
+    #side-akun span.text-slate-500 { color: #a5b4fc; }
+
     /* Custom Scrollbar */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #f1f5f9; }
@@ -178,15 +181,7 @@
 
     <!-- SIDEBAR (Desktop / PC) -->
     <aside class="hidden md:flex flex-col w-64 bg-indigo-950 text-white fixed inset-y-0 left-0 z-30 shadow-2xl">
-      <div class="p-6 flex items-center gap-3 border-b border-indigo-800/60">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center shadow-lg">
-          <i class="fa-solid fa-graduation-cap text-indigo-950 text-xl"></i>
-        </div>
-        <div>
-          <h1 class="font-bold text-lg leading-tight tracking-tight">Bimbel ASA</h1>
-          <p class="text-xs text-indigo-300">Manajemen Kegiatan</p>
-        </div>
-      </div>
+      <div id="side-akun" class="h-[85px] px-6 flex items-center border-b border-indigo-800/60"></div>
 
       <nav class="flex-1 p-4 space-y-1.5 overflow-y-auto">
         <button onclick="switchTab('dashboard')" class="nav-btn-desktop w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all bg-indigo-800 text-white" data-tab="dashboard">
@@ -218,13 +213,12 @@
       <!-- Header Mobile & Desktop -->
       <header class="sticky top-0 z-20 bg-white/80 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-8 py-4 flex items-center justify-between w-full">
         <div class="flex items-center gap-3 min-w-0">
-          <div class="md:hidden shrink-0 w-9 h-9 rounded-xl bg-indigo-950 flex items-center justify-center text-amber-400">
-            <i class="fa-solid fa-graduation-cap"></i>
+          <div class="shrink-0 w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center shadow">
+            <i class="fa-solid fa-graduation-cap text-indigo-950 text-xl"></i>
           </div>
           <div class="min-w-0">
-            <p class="md:hidden text-base font-bold leading-tight text-slate-900 whitespace-nowrap">Bimbel ASA</p>
-            <h2 id="page-title" class="text-xs md:text-xl md:font-bold text-slate-500 md:text-slate-900 truncate">Dashboard</h2>
-            <p class="text-xs text-slate-500 hidden sm:block">Sistem Pencatatan Kegiatan & Absensi Bimbel ASA</p>
+            <h1 class="text-base md:text-lg font-bold leading-tight text-slate-900 whitespace-nowrap">Bimbel ASA</h1>
+            <p class="text-xs text-slate-500 whitespace-nowrap">Manajemen Kegiatan</p>
           </div>
         </div>
 
@@ -240,6 +234,10 @@
 
       <!-- Container Halaman -->
       <div class="p-4 sm:p-8 flex-1 max-w-7xl w-full min-w-0 mx-auto">
+        <div class="mb-5">
+          <h2 id="page-title" class="text-xl md:text-2xl font-bold text-slate-900">Dashboard</h2>
+          <p class="text-xs sm:text-sm text-slate-500">Sistem Pencatatan Kegiatan &amp; Absensi Bimbel ASA</p>
+        </div>
 
         <!-- 1. DASHBOARD -->
         <section id="tab-dashboard" class="tab-content space-y-6">
@@ -652,14 +650,15 @@
         sync.parentNode.insertBefore(bar, sync);
       }
       const t = (aksi, ikon, teks) => `<button onclick="${aksi}" title="${teks}" class="px-3 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white"><i class="fa-solid ${ikon}"></i> <span class="hidden sm:inline">${teks}</span></button>`;
+      document.getElementById("chip-akun")?.remove();
       if (sesi) {
         const nama = esc(sesi.nama || sesi.username);
-        bar.innerHTML = `<div class="flex items-center gap-2 min-w-0" title="Login sebagai ${nama}">
+        bar.innerHTML = `<div id="chip-akun" class="flex items-center gap-2 min-w-0" title="Login sebagai ${nama}">
             <span class="w-9 h-9 shrink-0 rounded-full bg-amber-400 text-indigo-950 font-bold flex items-center justify-center">${esc(String(sesi.nama || sesi.username).charAt(0).toUpperCase())}</span>
             <span class="leading-tight"><b class="block text-sm text-slate-900 truncate max-w-[72px] sm:max-w-[140px]">${nama}</b><span class="block text-xs text-slate-500">${sesi.role === "admin" ? "Admin" : "Guru"}</span></span>
           </div>` + `<span class="hidden md:inline-block">${t("konfirmasiKeluar()", "fa-right-from-bracket", "Keluar")}</span>`;
       } else {
-        bar.innerHTML = `<span class="hidden md:inline-block">${t("bukaLogin()", "fa-lock", "Login")}</span>`;
+        bar.innerHTML = `<div id="chip-akun" class="hidden md:flex items-center gap-2"><span class="w-9 h-9 rounded-full bg-indigo-800 text-indigo-200 flex items-center justify-center"><i class="fa-solid fa-user"></i></span><span class="leading-tight"><b class="block text-sm">Tamu</b><span class="block text-xs text-slate-500">Belum login</span></span></div><span class="hidden md:inline-block">${t("bukaLogin()", "fa-lock", "Login")}</span>`;
       }
       document.getElementById("nav-hp").classList.toggle("tamu", !sesi);
       const akun = document.getElementById("nav-akun");
@@ -721,6 +720,9 @@
         atur.onclick = () => { bukaMenu(false); bukaPengaturan(); };
       }
       const pc = layarLebar.matches;
+      // Akun: di atas sidebar (PC), di bar atas (HP)
+      const chip = document.getElementById("chip-akun");
+      if (chip) pc ? document.getElementById("side-akun").append(chip) : bar.prepend(chip);
       atur.className = pc
         ? "w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-indigo-200 hover:bg-indigo-900 hover:text-white transition-all"
         : "w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-700 bg-slate-50";
