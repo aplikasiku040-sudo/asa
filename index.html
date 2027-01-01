@@ -1365,21 +1365,60 @@
       });
     }
 
+    function muatPembuatExcel() { // ExcelJS: diperlukan untuk dropdown
+      if (window.ExcelJS) return Promise.resolve();
+      return new Promise((ok, gagal) => {
+        const sc = document.createElement("script");
+        sc.src = "https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js";
+        sc.onload = ok;
+        sc.onerror = () => { sc.remove(); gagal(new Error("Gagal membuat template. Periksa internet.")); };
+        document.head.appendChild(sc);
+      });
+    }
+
+    function buatTemplate(ExcelJS) {
+      const buku = new ExcelJS.Workbook();
+      const data = buku.addWorksheet("Data Siswa", { views: [{ state: "frozen", ySplit: 1 }] });
+      data.columns = KOLOM.map(k => ({ header: k, width: k === "Alamat" ? 40 : k === "Nama Anak" ? 28 : 18 }));
+      data.getRow(1).eachCell(c => {
+        c.font = { bold: true, color: { argb: "FFFFFFFF" } };
+        c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF312E81" } };
+      });
+      for (let r = 2; r <= 201; r++) {
+        // Tanggal & No WA disimpan sebagai teks agar tidak diubah Excel
+        ["Tanggal Lahir", "No WA", "Tanggal Daftar"].forEach(k => data.getCell(r, KOLOM.indexOf(k) + 1).numFmt = "@");
+      }
+      // Satu aturan per kolom (baris 2-201) agar rentangnya tidak tumpang tindih
+      const rentang = k => { const h = data.getColumn(KOLOM.indexOf(k) + 1).letter; return `${h}2:${h}201`; };
+      data.dataValidations.add(rentang("Program"), {
+        type: "list", allowBlank: true, formulae: [`"${PROGRAM.join(",")}"`],
+        showErrorMessage: true, errorTitle: "Program", error: "Pilih program dari daftar."
+      });
+      data.dataValidations.add(rentang("Tanggal SPP"), {
+        type: "whole", operator: "between", allowBlank: true, formulae: [1, 31],
+        showErrorMessage: true, errorTitle: "Tanggal SPP", error: "Isi angka 1 sampai 31."
+      });
+      const petunjuk = buku.addWorksheet("Petunjuk");
+      petunjuk.getColumn(1).width = 90;
+      [
+        "Petunjuk: isi data di sheet Data Siswa, satu siswa per baris. Jangan ubah judul kolom.",
+        "Wajib diisi: Nama Anak, Program, No WA",
+        "Program: pilih dari daftar (" + PROGRAM.join(", ") + ")",
+        "Format tanggal: 14-10-2019 (hari-bulan-tahun)",
+        "Tanggal Daftar kosong = hari ini. Tanggal SPP (angka 1-31) kosong = mengikuti tanggal daftar."
+      ].forEach(t => petunjuk.addRow([t]));
+      return buku;
+    }
+
     async function unduhTemplate() {
       try {
-        await muatExcel();
-        const buku = XLSX.utils.book_new();
-        const data = XLSX.utils.aoa_to_sheet([KOLOM]);
-        data["!cols"] = KOLOM.map(k => ({ wch: k === "Alamat" ? 40 : k === "Nama Anak" ? 28 : 18 }));
-        XLSX.utils.book_append_sheet(buku, data, "Data Siswa");
-        XLSX.utils.book_append_sheet(buku, XLSX.utils.aoa_to_sheet([
-          ["Petunjuk: isi data di sheet Data Siswa, satu siswa per baris. Jangan ubah judul kolom."],
-          ["Wajib diisi: Nama Anak, Program, No WA"],
-          ["Program: " + PROGRAM.join(", ")],
-          ["Format tanggal: 14-10-2019 (hari-bulan-tahun)"],
-          ["Tanggal Daftar kosong = hari ini. Tanggal SPP (angka 1-31) kosong = mengikuti tanggal daftar."]
-        ]), "Petunjuk");
-        XLSX.writeFile(buku, "Template Siswa Bimbel ASA.xlsx");
+        await muatPembuatExcel();
+        const isi = await buatTemplate(ExcelJS).xlsx.writeBuffer();
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([isi], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+        a.download = "Template Siswa Bimbel ASA.xlsx";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 5000);
       } catch (err) { showToast(err.message, "error"); }
     }
 
