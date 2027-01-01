@@ -1976,6 +1976,7 @@
         if (b === aktif) return;
         tutup();
         if (!b) return;
+        if (b.closest("aside")) return b.removeAttribute("title"); // menu sidebar tanpa keterangan
         const isi = keterangan(b);
         if (!isi) return;
         aktif = b;
