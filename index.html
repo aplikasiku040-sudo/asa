@@ -135,6 +135,15 @@
     #tabel-siswa thead th:nth-child(4) { z-index: 3; }
     @media (max-width: 767px) { #tabel-siswa tr > :nth-child(4) { white-space: normal; min-width: 130px; max-width: 150px; } }
 
+    /* PC: semua kolom muat tanpa digeser ke samping */
+    @media (min-width: 1024px) {
+      #tabel-siswa table { font-size: 12px; white-space: normal; }
+      #tabel-siswa th, #tabel-siswa td { padding: 6px 4px !important; }
+      #tabel-siswa td:nth-child(10), #tabel-siswa td:nth-child(7) button { white-space: nowrap; }
+      #tabel-siswa td:last-child button { display: block; margin: 0 0 4px; }
+      #tabel-siswa td.min-w-\[140px\] { min-width: 0; }
+    }
+
     /* Custom Scrollbar */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #f1f5f9; }
@@ -347,7 +356,7 @@
             </div>
             <div id="tabel-siswa" class="overflow-auto">
               <table class="w-full text-sm text-left whitespace-nowrap [&_td]:p-2 [&_th]:p-2">
-                <thead class="bg-slate-50 text-xs text-slate-600"><tr><th><input type="checkbox" id="pilih-semua" onchange="pilihSemua(this.checked)" aria-label="Pilih semua"></th><th>No</th><th>Foto</th><th>Nama anak</th><th>Program</th><th>Tempat, tgl lahir</th><th>Orang tua</th><th>WA</th><th>Alamat</th><th>Tgl daftar</th><th>QR</th><th>Aksi</th></tr></thead>
+                <thead class="bg-slate-50 text-xs text-slate-600"><tr><th><input type="checkbox" id="pilih-semua" onchange="pilihSemua(this.checked)" aria-label="Pilih semua"></th><th>No</th><th>Foto</th><th>Nama anak</th><th>Program</th><th>Tempat, tgl lahir</th><th>Orang tua / WA</th><th>Alamat</th><th>Tgl daftar</th><th>QR</th><th>Aksi</th></tr></thead>
                 <tbody id="list-siswa-container"></tbody>
               </table>
             </div>
@@ -1121,14 +1130,13 @@
           <td><img src="${esc(s.URL_Foto || "https://placehold.co/80x80?text=ASA")}" class="w-10 h-10 rounded-full object-cover" alt=""></td>
           <td class="font-semibold">${esc(s.Nama)}<div class="text-xs text-indigo-600">${s.ID_Siswa}</div></td>
           <td>${esc(s.Kelas)}</td>
-          <td>${esc([s.Tempat_Lahir, tglIndo(s.Tgl_Lahir)].filter(Boolean).join(", "))}</td>
-          <td>${esc(s.Nama_Ortu)}</td>
-          <td><button onclick="waOrtu('${s.ID_Siswa}')" class="text-emerald-600 font-semibold">${esc(s.No_WA)}</button></td>
-          <td class="whitespace-normal min-w-[180px]">${esc(s.Alamat)}</td>
+          <td>${[s.Tempat_Lahir, tglIndo(s.Tgl_Lahir)].filter(Boolean).map(v => `<span class="block whitespace-nowrap">${esc(v)}</span>`).join("")}</td>
+          <td>${esc(s.Nama_Ortu)}<button onclick="waOrtu('${s.ID_Siswa}')" class="block text-emerald-600 font-semibold">${esc(s.No_WA)}</button></td>
+          <td class="whitespace-normal min-w-[140px]">${esc(s.Alamat)}</td>
           <td>${tglIndo(s.Tgl_Daftar)}</td>
           <td><div id="qr-siswa-${i}" onclick="cetakSatu('${s.ID_Siswa}')" title="Klik untuk cetak" class="cursor-pointer w-12"></div></td>
           <td><button onclick="editSiswa('${s.ID_Siswa}')" class="text-indigo-600 font-semibold mr-3">Edit</button><button onclick="hapusSiswa('${s.ID_Siswa}')" class="text-rose-600 font-semibold">Hapus</button></td>
-        </tr>`).join("") || `<tr><td colspan="12" class="text-center text-slate-400">Belum ada siswa.</td></tr>`;
+        </tr>`).join("") || `<tr><td colspan="11" class="text-center text-slate-400">Belum ada siswa.</td></tr>`;
       urut.forEach((s, i) => new QRCode(document.getElementById(`qr-siswa-${i}`), { text: s.ID_Siswa, width: 48, height: 48 }));
 
       // Dropdown Manual Absen & Piagam
