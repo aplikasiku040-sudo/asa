@@ -126,6 +126,15 @@
     #side-akun b { color: #fff; max-width: 150px; }
     #side-akun span.text-slate-500 { color: #a5b4fc; }
 
+    /* Tabel siswa: judul kolom & nama anak tetap terlihat saat digeser */
+    #tabel-siswa { max-height: 65vh; }
+    #tabel-siswa thead th { position: sticky; top: 0; z-index: 2; background: #f1f5f9; }
+    #tabel-siswa tr > :nth-child(4) { position: sticky; left: 0; z-index: 1; box-shadow: 6px 0 8px -6px rgba(15,23,42,.25); }
+    #tabel-siswa tbody td:nth-child(4) { background: #fff; }
+    #tabel-siswa tbody tr:hover td:nth-child(4) { background: #eef2ff; }
+    #tabel-siswa thead th:nth-child(4) { z-index: 3; }
+    @media (max-width: 767px) { #tabel-siswa tr > :nth-child(4) { white-space: normal; min-width: 130px; max-width: 150px; } }
+
     /* Custom Scrollbar */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #f1f5f9; }
@@ -336,7 +345,7 @@
               <button onclick="cetakTerpilih()" class="py-2.5 px-4 rounded-xl text-sm font-semibold text-white bg-indigo-600">Cetak QR terpilih</button>
               <button onclick="cetakQR(siswaList)" class="py-2.5 px-4 rounded-xl text-sm font-semibold text-white bg-amber-600">Cetak semua QR</button>
             </div>
-            <div class="overflow-x-auto">
+            <div id="tabel-siswa" class="overflow-auto">
               <table class="w-full text-sm text-left whitespace-nowrap [&_td]:p-2 [&_th]:p-2">
                 <thead class="bg-slate-50 text-xs text-slate-600"><tr><th><input type="checkbox" id="pilih-semua" onchange="pilihSemua(this.checked)" aria-label="Pilih semua"></th><th>No</th><th>Foto</th><th>Nama anak</th><th>Program</th><th>Tempat, tgl lahir</th><th>Orang tua</th><th>WA</th><th>Alamat</th><th>Tgl daftar</th><th>QR</th><th>Aksi</th></tr></thead>
                 <tbody id="list-siswa-container"></tbody>
