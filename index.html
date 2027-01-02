@@ -1104,7 +1104,8 @@
 
       // Tabel Siswa
       const container = document.getElementById("list-siswa-container");
-      container.innerHTML = siswaList.map((s, i) => `
+      const urut = urutDaftar(siswaList);
+      container.innerHTML = urut.map((s, i) => `
         <tr class="border-t border-slate-100">
           <td><input type="checkbox" ${terpilih.has(s.ID_Siswa) ? "checked" : ""} onchange="this.checked ? terpilih.add('${s.ID_Siswa}') : terpilih.delete('${s.ID_Siswa}')"></td>
           <td>${i + 1}</td>
@@ -1119,7 +1120,7 @@
           <td><div id="qr-siswa-${i}" onclick="cetakSatu('${s.ID_Siswa}')" title="Klik untuk cetak" class="cursor-pointer w-12"></div></td>
           <td><button onclick="editSiswa('${s.ID_Siswa}')" class="text-indigo-600 font-semibold mr-3">Edit</button><button onclick="hapusSiswa('${s.ID_Siswa}')" class="text-rose-600 font-semibold">Hapus</button></td>
         </tr>`).join("") || `<tr><td colspan="12" class="text-center text-slate-400">Belum ada siswa.</td></tr>`;
-      siswaList.forEach((s, i) => new QRCode(document.getElementById(`qr-siswa-${i}`), { text: s.ID_Siswa, width: 48, height: 48 }));
+      urut.forEach((s, i) => new QRCode(document.getElementById(`qr-siswa-${i}`), { text: s.ID_Siswa, width: 48, height: 48 }));
 
       // Dropdown Manual Absen & Piagam
       const opts = siswaList.map(s => `<option value="${s.ID_Siswa}">${s.Nama} (${s.Kelas})</option>`).join("");
@@ -1505,6 +1506,12 @@
       };
     }
 
+    // Urutan data siswa: tanggal daftar paling awal di atas, tanpa tanggal di bawah
+    function urutDaftar(list) {
+      const tgl = s => String(s.Tgl_Daftar || "9999").slice(0, 10);
+      return [...list].sort((a, b) => tgl(a).localeCompare(tgl(b)) || String(a.Nama).localeCompare(String(b.Nama)));
+    }
+
     // Submit Form Siswa Baru
     const terpilih = new Set();
     let editId = "", versiBackend = "";
@@ -1691,6 +1698,7 @@
     }
 
     function cetakQR(list) {
+      list = urutDaftar(list);
       let area = el("area-cetak");
       if (!area) { area = document.createElement("div"); area.id = "area-cetak"; document.body.appendChild(area); }
       area.innerHTML = list.map(s => {
